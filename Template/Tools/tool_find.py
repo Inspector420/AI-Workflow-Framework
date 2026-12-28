@@ -35,6 +35,33 @@ def show_list(project, which):
     return 0
 
 
+def show_agreed(project, which, short=False):
+    """What counts from now on, and for what: the widest first."""
+    if which == "kept":
+        for part in ("preferences", "flows", "skills", "rules"):
+            print(f"{part.upper()}")
+            show_agreed(project, part, True)
+            print()
+        return 0
+    if which == "preferences":
+        print("Every session reads these at the start.\n\n" + project.likes.strip())
+        return 0
+    groups, small = {}, []
+    for p in project.pieces.values():
+        if p.kind.lower() + "s" == which and not p.archived:
+            groups.setdefault((project.met(p) or ["nothing: nobody meets it"])[0], []).append(p)
+    if short:      # the ones for one file are many, and seldom what the owner means
+        small = [g for g in groups if ", in " in g]
+        many = sum(len(groups.pop(g)) for g in small)
+    for place in sorted(groups, key=lambda g: (not g.startswith("the whole"), g.startswith("nothing"), g.count("/"), g)):
+        print(("Nobody meets these, because nothing points to them" if place.startswith("nothing:") else ("Found at " if which in ("skills", "flows") else "Counts for ") + place) + "\n" + "\n".join(f"  {p.id}  {p.title}" + (f"   (and in {len(project.met(p)) - 1} more)" if len(project.met(p)) > 1 else "") for p in groups[place]))
+    if small:
+        print(f"And {many} in single files. All of them: find {which}")
+    if not groups and not small:
+        print("There are none.")
+    return 0
+
+
 def run(root, words):
     project = Project(root)
     if len(words) > 1 and all(w in project.pieces for w in words):
@@ -44,6 +71,8 @@ def run(root, words):
     if not text:
         print("Say what, like: find bank, find Lesson-004, or find Code/pay/bank.js. Where the project is: now")
         return 1
+    if text.lower() in ("kept", "rules", "lessons", "skills", "flows", "preferences"):
+        return show_agreed(project, text.lower())
     if text.lower() in ("ideas", "issues", "plans"):
         return show_list(project, text.lower())
     piece = project.find(text)
@@ -102,8 +131,10 @@ def run(root, words):
         for p in way:
             for pointer in p.pointers:
                 id, when = pointer[0], project.when(pointer)
-                if re.sub(r"-\d+$", "", id) in ("Rule", "Lesson") and id in project.pieces:
+                if re.sub(r"-\d+$", "", id) in ("Rule", "Lesson", "Skill", "Flow") and id in project.pieces:
                     lines.append(f"  {id}  {project.pieces[id].title}{f'   ({when})' if when else ''}   from {p.id}")
+    if piece.kind in ("Rule", "Lesson", "Skill", "Flow") and not piece.archived:
+        print(("Found at: " if piece.kind in ("Skill", "Flow") else "Counts for: ") + ("; ".join(project.met(piece)) or "nothing yet. Nobody meets it, because nothing points to it"))
     if piece.kind in ("Folder", "File", "Block") and project.how(piece):
         print("How to work here: " + project.how(piece))
     guarded = {project.protected(q) for q in [piece] + [project.pieces[i] for i, *_ in piece.pointers if i in project.pieces and piece.kind in ("Issue", "Idea", "Plan") and project.pieces[i].kind in ("Folder", "File", "Block")]} - {None}

@@ -80,6 +80,10 @@ def problems(project):
             fix.append(f"{p.path} should be called {file_name(p)}.md")
         if p.kind in ("Doc", "Plan", "Rule", "Lesson"):
             know += [f"{p.id} names a file ({m}). With its ID, it is still found after a move" for m in PATH.findall(p.text) if os.path.isfile(os.path.join(project.root, m.rstrip("./")))]
+        if p.kind in ("Skill", "Flow") and not p.archived and not project.met(p) and not any(not pieces[u].archived for u in project.used_by.get(p.id, [])):
+            know.append(f"{name}: nothing points to it, so nobody finds it when they need it. Name it where its job begins, with the moment behind it, like: (if you upload), or in Project/README.md when it begins with what the owner wants")
+        elif p.kind in ("Rule", "Lesson", "Skill", "Flow") and not p.archived and project.used_by.get(p.id) and not project.met(p):
+            know.append(f"{name}: only a plan, an idea or a test names it, so nobody meets it in the work")
         if p.kind in ("Rule", "Lesson", "Skill", "Flow") and len(p.text.split()) > LONG:
             know.append(f"{name} has {len(p.text.split())} words. Can it be shorter, or split?")
         if p.kind == "Folder" and len([1 for i, *_ in p.pointers if re.search("Rule|Lesson", i)]) > MANY:
@@ -92,7 +96,7 @@ def problems(project):
                 know.append(f"{name} has {code} lines of code and no blocks")
         if p.kind in ("Folder", "File") and re.fullmatch(r"Code/[^/]+", p.path) and not any(project.page(pieces[i]).kind == "Doc" for i in [p.id] + project.used_by.get(p.id, []) + [u for q in pieces.values() if project.holds(p, q) for u in project.used_by.get(q.id, [])]):
             know.append(f"{name}: no doc tells how this part works")
-        if p.kind in ("Skill", "Flow") and not (re.search(r"\*\*Begins with\*\* *\w", p.text) and re.search(r"\*\*Leaves behind\*\* *\w", p.text)):
+        if p.kind in ("Skill", "Flow") and not (re.search(r"\*\*Begins with\*\* *[^\w(\n]*\w", p.text) and re.search(r"\*\*Leaves behind\*\* *\w", p.text)):
             know.append(f"{name} doesn't say what it begins with and what it leaves behind, so it can't be used together with the others")
         if p.kind == "Folder":
             how = line_of(p, "How")

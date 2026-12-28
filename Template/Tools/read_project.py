@@ -405,6 +405,24 @@ class Project:
         lines = (self._text(piece.path) or "").split("\n")      # from the first line, because a comment can begin above the ID
         return [l for l, _ in itertools.takewhile(lambda both: both[1], list(zip(lines, remarks(lines)))[piece.line - 1:])]
 
+    def met(self, piece, users=None):
+        """Where somebody meets a rule, lesson, skill or flow without looking for it, the widest location first: [words]. Plans, ideas, issues, history and tests don't count."""
+        users = self.used_by.get(piece.id, []) if users is None else users
+        from_ = [p for p in (self.pieces[i] for i in dict.fromkeys(users) if i in self.pieces) if not p.archived and not (self.is_test(p) and "test" in p.path.lower())]
+        spots = sorted((p for p in from_ if p.kind in ("Folder", "File", "Block")), key=lambda p: (p.path.count("/") if p.path else -1, p.kind == "Block", p.path))
+        spots = [p for n, p in enumerate(spots) if not any(self.holds(q, p) for q in spots[:n])]      # what counts for a folder counts for everything in it
+        def when(p):
+            words = [self.when(x) for x in p.pointers if x[0] == piece.id]
+            return f" ({words[0]})" if words and all(words) else ""
+        if piece.kind in ("Skill", "Flow"):
+            out = [("the front of the project, by every session" if not p.path else p.path if p.kind == "Folder" else f"{p.title}, in {p.path}") + when(p) for p in spots]
+        else:
+            out = ["the whole project, and every session reads it at the start" + when(p) if not p.path else f"everything in {p.path}" + when(p) if p.kind == "Folder" else f"{p.title}, in {p.path}" + when(p) for p in spots]
+        out += [f"the {p.kind.lower()} {p.title}" for p in from_ if p.kind in ("Skill", "Flow") and p.id != piece.id]
+        if re.search(rf"(?<![\w-]){piece.id}(?![\w-])", self.likes):
+            out.insert(0, "the preferences, by every session")
+        return out or [f"who reads {p.id}  {p.title}" for p in from_ if p.kind in ("Doc", "Rule", "Lesson")]
+
     def protected(self, piece):
         """Why this must not change without the owner, or None. It is in its header, or in a folder above it."""
         for p in [self.page(piece)] + self.way(piece)[::-1] + [piece]:

@@ -1,7 +1,7 @@
 # Save, follow, right and back. It keeps the whole project as it is now, so you can see later what changed since then,
 # what is linked to that and nobody checked yet, and you can go back.
 import datetime, hashlib, json, os, re, zlib
-from read_project import ABOUT, AFTER, APPROVED, CONTENTS, DOOR, DOWNLOADS, ID, LIST, MADE_BY_US, kept_files, POINTER, RESULTS, SEEN, VISION, ROADMAP, Project, approval, file_name, is_idea, line_of, made_by_program, page_of, said_yes, steps
+from read_project import ABOUT, AFTER, APPROVED, CONTENTS, DOOR, DOWNLOADS, ID, LIKES, LIST, MADE_BY_US, kept_files, POINTER, RESULTS, SEEN, VISION, ROADMAP, Project, approval, file_name, is_idea, line_of, made_by_program, page_of, said_yes, steps
 
 KEEP = ("Rule", "Lesson", "History", "Role", "Skill", "Flow", "Doc", "Plan", "Idea", "Issue")      # their old texts are kept
 
@@ -20,6 +20,7 @@ def now(project):
         plain = p.kind == "File" and not p.text      # a picture or data file
         out[p.id] = (mark(project.bytes(p.path) if plain else text), p.path or ".", " ".join(dict.fromkeys(i for i, _, _, _ in p.pointers)), p.title)
         held.add(p.path)
+    out[LIKES] = (mark(project.likes.strip().encode()), LIKES, "", "what the owner prefers")
     for path in [h for h in project.hidden if "/.start-" not in h]:
         out[path] = (mark(project.bytes(path)), path, "", "(no ID)")
     for path in project.files:      # a new file counts from the first moment, also when it has no ID yet
@@ -200,6 +201,7 @@ def version(project):
 def snapshot(project, number, time):
     """The text of the list: everything in the project, and the texts that we keep."""
     texts = {p.id: json.dumps(p.text.strip(), ensure_ascii=False) for p in project.pieces.values() if p.kind in KEEP and not p.archived}
+    texts[LIKES] = json.dumps(project.likes.strip(), ensure_ascii=False)
     old, was = doubts(project), {r[0]: r[1] for r in rows_of(project, "In") if len(r) > 1}      # as long as nobody looked at a folder, it keeps what stood in it before
     extra = [("Seal", project.seal())] + [("Code", i, c) for i, c in sorted(meaning(project).items())] + [("In", i, was[i] if old.get(i, ("",))[0] == i and i in was else "|".join(names)) for i, names in sorted(holding(project).items())] + [("Old", i, why, str(v)) for i, (why, v) in sorted(old.items())]
     return "\t".join(("Version", str(number), time)) + "\n" + "".join("\t".join(r) + "\n" for r in extra) + "".join("\t".join((id,) + row + (texts.get(id, ""),)) + "\n" for id, row in sorted(now(project).items()))
@@ -219,6 +221,40 @@ def differences(project, before=None):
                 else "moved" if old[0] == new[0] else "changed and moved" if old[1] != new[1] else "changed")
         linked = [] if what in ("moved", "new") else (new or old)[2].split() + project.depends(id) + project.tests(id) + (old[2].split() if old else [])      # also what it pointed to before
         out.append((id, what, [i for i in dict.fromkeys(linked) if i in here and i != id], (new or old)[3], (new or old)[1]))
+    return out
+
+
+def kept_text(project, path):
+    """A file as it was in the last version. Empty before the first one, and None when it can't be read."""
+    number = last(project)[0]
+    try:
+        with open(os.path.join(project.root, SAVES, f"Version-{number:03}.txt"), encoding="utf-8") as f:
+            code = next((l.split("\t", 1)[0] for l in f.read().split("\n") if l.endswith("\t" + path)), None)
+        with open(os.path.join(project.root, SAVES, "files", code), "rb") as f:
+            return zlib.decompress(f.read()).decode("utf-8").replace("\r\n", "\n")
+    except (OSError, TypeError, ValueError, zlib.error):
+        return None if number else ""
+
+
+def counts_now(project, before):
+    """What counts from now on, and didn't at the last save, or counts for something else: [lines]. The location comes from the pointers, so it is always true."""
+    out, here = [], now(project)
+    for id, p in project.pieces.items():
+        if p.kind not in ("Rule", "Skill", "Flow"):
+            continue
+        old, places = before.get(id), project.met(p)
+        where = ("Found at " if p.kind != "Rule" else "Counts for ") + places[0] + (f", and {len(places) - 1} more" if len(places) > 1 else "") if places else "Nobody meets it, because nothing points to it"
+        then = project.met(p, [i for i, row in before.items() if id in row[2].split()])
+        what = ("over" if old and p.archived and not old[1].startswith("Archive/") else "" if p.archived else "new" if not old
+                else "changed (only other words? then say nothing)" if old[4] and (old[3], plain(json.loads(old[4]))) != (p.title, plain(p.text)) else "" if places[:1] == then[:1] else "counts now" if not then else "found somewhere else now" if p.kind != "Rule" else "counts for something else now" if places[:1] != then[:1] else "")
+        if what:
+            out.append(f"  {p.kind}, {what}: {id}  {p.title}" + ("" if what == "over" else f". {where}"))
+    out += [f"  {id.split('-')[0]}, gone: {id}  {row[3]}" for id, row in before.items() if re.match("Rule|Skill|Flow", id) and id not in here and not row[1].startswith("Archive/")]
+    likes = json.loads(before[LIKES][4]) if LIKES in before and before[LIKES][4] else kept_text(project, LIKES)
+    if likes is not None:
+        lines = lambda t: [re.sub(r"^[-*|\s]+|[*|]|[\s.|]+$", "", l) for l in t.split("\n")[1:] if re.search(r"\w", l) and l[:1] != "#" and "Default-preferences.md" not in l]
+        was, new = lines(likes), lines(project.likes)
+        out += [f"  Preference, new: {l}. Every session reads it at the start" for l in new if l not in was] + [f"  Preference, gone: {l}" for l in was if l not in new]
     return out
 
 
@@ -552,7 +588,7 @@ def save(root):
         tell()
         return 1 if wrong else 0
     number, here = number + 1, now(project)
-    told = decided(project, changed) if before else []
+    told = [t for t in decided(project, changed) if not t.startswith("  Rule-")] if before else []      # the rules are told under what counts
     if before:
         lines = []
         for id, what, _, title, _ in changed:
@@ -565,16 +601,19 @@ def save(root):
             if was and was[4] and what not in ("moved", "archived"):
                 lines += ["    " + l for l in json.loads(was[4]).split("\n")]
         write(root, f"{SAVES}/Changes-{number:03}.md", f"# Version {number}, {time}: what changed, and how it was before\n\n```\n" + "\n".join(lines).replace("```", "...") + "\n```\n")
+    agreed = counts_now(project, before)
     text, today = snapshot(project, number, time), time[:10]
     keep_all(root, number)      # first the files, and at the very end the list that says that they are kept. So a save that is cut off is done again
     write(root, SEEN, "".join(f"{id}\t{today}\twritten\n" for id, what, *_ in (changed or [(i, "new") for i in here]) if what in ("new", "changed", "changed and moved") and LOOK_AT(id)), "a")
-    names = [f"{title}" for id, what, _, title, _ in changed if id in project.pieces and project.pieces[id].kind != "Folder"] if before else ["the first one"]
+    names = [f"{title}" for id, what, _, title, _ in changed if id == LIKES or id in project.pieces and project.pieces[id].kind != "Folder"] if before else ["the first one"]
     old = [r for r in old if r[0] != str(number)] + [[str(number), time, state, ", ".join(names[:4]) + (f", and {len(names) - 4} more" if len(names) > 4 else "")]]
     write(root, f"{SAVES}/versions.txt", "".join("\t".join(r) + "\n" for r in old))
     write(root, LIST, text)
     make_map(root)
     print(f"Saved as version {number}" + ("." if wrong else ", stable."))
     tell()
+    if agreed:
+        print("\nWHAT COUNTS HAS CHANGED. Does the owner know it? If not, tell them:\n" + "\n".join(agreed[:8]) + (f"\n  and {len(agreed) - 8} more. See: find kept" if len(agreed) > 8 else ""))
     left = doubts(Project(root))
     if left:
         print(f"\nNobody checked yet: {', '.join(f'{i}  {project.pieces[i].title}' for i in list(left)[:5])}{f', and {len(left) - 5} more' if len(left) > 5 else ''}. See: follow")

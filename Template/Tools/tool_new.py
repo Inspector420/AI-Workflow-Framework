@@ -7,7 +7,7 @@ HOMES = {"Rule": "Memory/Rules", "Lesson": "Memory/Lessons", "History": "Memory/
          "Plan": "Docs/Ideas", "Doc": "Docs/How-it-works", "Issue": "Docs/Issues"}      # a plan begins as an idea. When the owner said yes, "save" moves it to Docs/Plans
 LEFT = "\n\nCan go when: "
 FILL = {"Rule": "\n\nWhy: " + LEFT, "Lesson": LEFT, "History": "\n\nWhy:\n\nWhat else was possible, and why not:", "Doc": "",
-"Skill": "**Begins with** \n\n\n\n**Leaves behind** ", "Flow": "**Begins with** \n\n**Uses** \n\n1. \n\n**Leaves behind** ",
+"Skill": "**Begins with** (what the owner says, or what is ready then)\n\n\n\n**Leaves behind** ", "Flow": "**Begins with** (what the owner says, or what is ready then)\n\n**Uses** \n\n1. \n\n**Leaves behind** ",
 "Issue": "Since:  {today}\nAbout:  \n\nWhat somebody saw:\n\nRight again when:",
 "Idea": "Approved:  not yet\nWhen:      later\n\nWhat the owner said:",
 "Plan": """Approved:  not yet

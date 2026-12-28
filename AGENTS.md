@@ -10,7 +10,7 @@ The memory of this project is in the project itself. Everything you open points 
 
 Then run `now`. It shows what is half done, what waits for the owner, and what comes next.
 
-**Your first answer to the owner gives them the map.** Give `Map.html` as a file or a link, or else say where it is: "Here is the map. Ask for it again if you close it." Only the first answer has it, and only when you talk with the owner yourself.
+**Your first answer to the owner** says in one sentence where the project is on its way, and what waits for them and why. Then give them `Map.html` as a file or a link, or else say where it is, with the lines that `now` prints for them. Only the first answer has this, and only when you talk with the owner yourself.
 
 ## The commands
 
@@ -19,7 +19,7 @@ For example: `python3 Template/Tools/start.py now`.
 | | |
 |---|---|
 | `now` | where the project is |
-| `find <word, ID or file>` | what it is, what you have to know there, and what is planned or wrong |
+| `find <word, ID or file>` | what it is, what you have to know there, and what is planned or wrong. `find kept` shows everything that counts from now on |
 | `new <kind> "<title>"` | a new doc, plan, idea, issue, rule, lesson, history, skill, flow or file, with its ID |
 | `follow` | everything linked to what you changed |
 | `right <ID> "<what you saw>"` | you checked it, and it is still right |

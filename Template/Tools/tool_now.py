@@ -1,5 +1,5 @@
 # Now: where the project is. What is half done, what waits for the owner, what comes next, and what is wrong.
-import os, re
+import os
 from read_project import Project, approval, busy_with, is_empty, is_idea, steps
 from tool_save import differences, doubts, last, versions
 from tool_stamp import stamp
@@ -59,6 +59,16 @@ def started(project):
     return not is_empty(project) or any(p.kind == "Plan" for p in project.pieces.values()) or any(f.startswith("Code/") and not f.endswith("_ABOUT.md") for f in project.files)
 
 
+SAY = """
+  Here is the map. Ask for it again if you close it.
+  You can just talk, and I say what I did with it:
+  - Ask anything: I answer, and change nothing
+  - "I have an idea": I note it. "Let's plan it": we work it out. "Do it": I build it
+  - "This is wrong": I note it, or repair it
+  - "From now on": I remember it, and say for what it counts. "Forget that": I take it away
+  - "Where are we?", "What did we agree?" or "Is everything still right?": I look, and tell you"""
+
+
 def map_for_owner(root, project):
     """The map belongs in the first answer to the owner. It is made again when it is missing or older than the project."""
     from tool_map import make
@@ -68,10 +78,7 @@ def map_for_owner(root, project):
             make(root)
         except OSError:
             note = " (It could not be made again, so it can be older than the project.)"
-    if re.search(r"(?im)^\W*(?:the )?map\b.*\bonly when", project.likes):
-        print(f"\nThe map: {path}{note}\nThe owner wants it only when they ask.")
-        return
-    print(f"\nThe map: {path}{note}\nGive it to the owner in your first answer, and only there: \"Here is the map. Ask for it again if you close it.\"")
+    print(f"\nThe map: {path}{note}\nGive it to the owner in your first answer, and only there, with these lines. Do the preferences of the project say that they want the map only when they ask? Then leave both out, and give them once to somebody new.\n{SAY}")
 
 
 def run(root, words):

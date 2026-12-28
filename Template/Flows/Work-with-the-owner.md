@@ -6,9 +6,21 @@ The owner just talks, and you lead the talk to an answer, a better plan, or fini
 
 ## While you talk
 
-A question gets its answer. Something that should be different makes the plan better. A yes begins the work. "Is everything still right?" begins `Look-after-the-project.md`. One message can hold all of these, so give it back sorted: what you do now, what you recorded, and what they have to decide.
+**Look at what should happen, and not at the words.** A question gets its answer. A remark about what you do now changes it, also with a "maybe". Something new makes the plan better, or becomes an idea. Something wrong becomes an issue, and is repaired when they want it. A yes or a small clear request begins the work. "Is everything still right?" begins `Look-after-the-project.md`. Not sure? Do what is easiest to undo, and build nothing new.
 
-**You know what the plan still misses, so you lead.** Bring up the most important open thing, with your advice. Say it when something exists already, was decided before, or goes against the vision. If talking can't decide it, make a quick try, and look at it together.
+One message can hold all of these, so give it back sorted: what you do now, what you recorded, and what they have to decide. `../What-goes-where.md` says where it goes.
+
+**The owner doesn't see the files, so you say what happens.** When something that counts from now on comes, changes or goes, say in one sentence what it is, for what it counts, and who brings it up next time:
+
+- "That's a rule for paying only: prices are in cents. I see it whenever I work there."
+- "That's a skill for uploading: tests first. I open it when you want to upload."
+- "That's a preference of this project: two questions at a time, instead of one. I know it in every new chat."
+
+Never ask them which kind it is. Say "I see it" only when something points to it, and "done" only for what you saw happen.
+
+"What did we agree?" and "forget that" begin with `find kept`. Not there? `find` their word, because it can be in a doc, a plan or an ended issue. Name only what they can mean. When something goes, take it away everywhere it stands. Does the work still do it? Say so, and ask if that goes too.
+
+**You know what the plan still misses, so you lead.** Bring up the most important open thing once, with your advice and the reason. Say it when something exists already, when something kept earlier decides your answer, or when it goes against the vision. If talking can't decide it, make a quick try, and look at it together.
 
 > **Owner:** voting feels dead
 >
@@ -19,8 +31,6 @@ A question gets its answer. Something that should be different makes the plan be
 > **AI:** It's in the plan, with a soft sound. One thing is open: with fifty people it gets busy. I would show only the last three names.
 >
 > **Owner:** good, do it
-
-A talk can take five minutes or five days, with one AI or with several. It is still the same plan.
 
 ## When they say "do it"
 

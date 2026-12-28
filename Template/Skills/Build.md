@@ -18,7 +18,7 @@ If you disappear, the next session sees where you were. If you find half a step 
 
 Make it, as `../Good-work.md` describes. Use it, and see that it does what the plan says. Run `check` before `test`, because it is quick. Look at what it touches, record, and save. Then take the next step.
 
-Before something goes online, a session that didn't build it tries it too. As long as people still use the old version, an issue says what is ready and waits to go online.
+Before something goes online, a session that didn't build it tries it too. If nobody did, tell the owner. As long as people still use the old version, an issue says what is ready and waits to go online.
 
 **Write what you saw, and not "done".** What only the owner can see or hear is "not seen yet", until they did.
 
