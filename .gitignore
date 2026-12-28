@@ -1,0 +1,16 @@
+# Keys and passwords stay on your own computer
+.env
+.env.*
+.ENV*
+!.env.example
+!.env.sample
+!.env.template
+
+# Logs can hold a key, and are made again by themselves
+*.log
+*.LOG
+
+# Made by programs
+__pycache__/
+node_modules/
+Project/.saves/Before-going-back/
