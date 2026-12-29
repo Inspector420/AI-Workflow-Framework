@@ -4,30 +4,68 @@ This workflow framework is a standard way to plan, build, improve and maintain p
 
 *This is my own project, made for my own work, and I build a real app with it. You're welcome to look around or to try it: `LICENSE` says what you may do. I give no support, and it can change at any time.*
 
-**What is known is kept as memory, apart from the code.** The code points to it, exactly where it matters. So an AI reads what it needs, and nothing else.
-
-**When something changes, everything linked to it is checked.** A change in one corner can't quietly make another corner wrong.
-
 **What you say becomes a plan.** The AI leads the talk, and the plan grows until you're fully happy with it. Then you say "do it".
 
 **The AI builds it step by step.** The docs, the roadmap and the memory change along, so they stay right.
 
 **After every step the project is stable.** You can stop, change your mind, or go on tomorrow with another AI.
 
-## Three layers, each built on the one under it
+## What this folder is
+
+The framework is a folder, and your project lives inside it. Open it with an AI, and it starts itself from `AGENTS.md`: the AI learns the core, then the template, then your project. The files are written in the order that an AI needs them. So an AI that has never seen your project knows how to work in it, just by reading them first.
+
+Each layer is there because of the one under it. Read it from the bottom:
 
 ```
-Project     what you make
-Template    how you and your AI make it
-Core        how a project remembers, and stays true
+PROJECT     what you make, in a shape that the workflows can maintain
+               ^  is maintained by
+TEMPLATE    workflows:   from your first words to finished work
+               ^  are chained from
+            procedures:  explain, plan, build, maintain, optimize
+               ^  are made from
+CORE        primitives:  locations, IDs, pointers, memory, maintenance
 ```
 
-You only work in the project. The core and the template explain themselves to your AI.
+### Core: the primitives and the structure
+
+Primitives are the few basic things that all the rest is made of. It's like the file system of a computer, but everything also knows what it's connected to.
+
+- **Locations:** every folder, file or block inside a file. Each has an ID that stays the same when it moves.
+- **Pointers:** they link a location to others, and to the memory that counts there.
+- **Memory:** what you can't see in the work itself. Rules, lessons, and what happened and why.
+- **Maintenance:** when one thing changes, everything linked to it is checked. Do the pointers still lead to the right thing? And is what they lead to still true?
+
+The core does no work by itself. It says what the layers above can do with it: make all the basic procedures from these primitives, and polish them into real workflows. Then a whole project can be maintained.
+
+### Template: that made real
+
+- **The procedures** are explain, plan, build, maintain and optimize. In the files they're called skills. Each one works by itself, and ends where another can begin.
+- **The workflows** chain them from beginning to end. In the files they're called flows. One goes from anything you say to finished work. The other looks after the whole project when nothing new is wanted.
+- **The manners** say how the AI behaves with you: how it leads the talk, gives advice, and waits for your yes. Because a human just talks and changes their mind, while the AI has to keep all of this working.
+
+### Project: shaped so that all of this can work
+
+The procedures have to know where everything is, and what belongs together. That's why a project is organized like this, and why all of it is maintained:
+
+- **Docs** have a fixed structure. What you want, how it works now, what is planned, what is only an idea and what is wrong are kept apart. So nobody takes a plan for something that exists, and the AI knows which doc to correct.
+- **Code** is what you make. It says what others count on, and points to what you have to know there. So the AI knows what to read before a change, and what to check after it.
+- **Tools** run and test the project. They're linked and maintained in the same way as the code.
+- **Memory** has its own folder, and each memory is its own file. The code points to it instead of holding it. So it's loaded where it counts, and nowhere else.
+- **Skills and flows** are here if your project ever needs its own, apart from those of the framework.
+- **Archive** is for docs, plans and memory that did their job or were replaced. The AI moves them here on purpose, so they stop taking context. They aren't deleted, but you can do that.
+
+### Why it can grow, and stay that way
+
+The framework encourages code and docs in modules, side by side: something new comes beside the rest. That fits it by nature, because a module is a location, and its pointers say what it's linked to. So an AI can load one module with what is linked to it, and leave the rest closed.
+
+Memory is optimized over time too. A long history becomes a short lesson, and a lesson that a test can catch becomes a test. So what an AI has to read for one change is meant to stay small.
+
+You can see it in `Map.html`: click on something, and it shows what an AI reads from the core down to there, and about how many tokens that is.
 
 ## Begin
 
 1. Download the framework, and open the folder with your AI.
-2. Say what you want to make.
+2. Say what you want to make. Do you already have a project? Give it to your AI, and it brings it into the folder.
 3. Open `Map.html` whenever you want to look around. You can follow everything there, and see what a change would touch.
 
 An AI agent can find its way by itself. It begins in `AGENTS.md`. So far it was made and tried with Claude.
