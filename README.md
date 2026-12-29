@@ -1,14 +1,20 @@
 # Workflow Framework
 
-This workflow framework is a standard way to plan, build, improve and maintain projects using AI sessions. You just talk with your AI, and the project keeps itself right.
+This is a folder that your project lives in. It teaches an AI how to plan, build, improve and maintain that project with you, and how to remember what it learns. You just talk.
 
-*This is my own project, made for my own work, and I build a real app with it. You're welcome to look around or to try it: `LICENSE` says what you may do. I give no support, and it can change at any time.*
+**The AI loads only what counts.** A new chat doesn't know what the last one did, and an AI can only hold so much at once: its context. Here it loads how to work, the part it works on, and what is linked to that part. The rest stays closed. So most of its context is free for the work itself, also when your project grows.
 
-**What you say becomes a plan.** The AI leads the talk, and the plan grows until you're fully happy with it. Then you say "do it".
+**Memory is kept apart, so code and docs stay clean.** Rules, lessons, and why something was decided have a folder of their own, each in its own small file. Code and docs only point to them.
 
-**The AI builds it step by step.** The docs, the roadmap and the memory change along, so they stay right.
+**The AI organizes and maintains that memory as you go.** It records what you decide and what it learns, links it to where it counts, corrects it when something changes, and makes it simpler over time.
 
-**After every step the project is stable.** You can stop, change your mind, or go on tomorrow with another AI.
+**What you say becomes a plan.** When you say "do it", the AI builds it step by step. After every step the project is stable. You can stop, change your mind, or go on tomorrow in a new chat.
+
+**You can make it yours.** Say how you like to work, and it becomes a preference. Your project can also have its own skills, each for one job, and its own flows, which put several jobs in an order, like a release.
+
+**You can see all of it in the map.** Open `Map.html` in your browser and click on anything. You can read it, and you see what an AI loads before it works there, about how many tokens that is, and what a change would touch. This is the map of an invented tea shop:
+
+![The map of an invented tea shop: one file is open, with the lesson that counts there and the tokens that an AI needs to work on it](Map-example.png)
 
 ## What this folder is
 
@@ -63,6 +69,8 @@ Memory is optimized over time too. A long history becomes a short lesson, and a 
 You can see it in `Map.html`: click on something, and it shows what an AI reads from the core down to there, and about how many tokens that is.
 
 ## Begin
+
+*This is my own project, made for my own work, and I build a real app with it. You're welcome to look around or to try it: `LICENSE` says what you may do. I give no support, and it can change at any time.*
 
 1. Download the framework, and open the folder with your AI.
 2. Say what you want to make. Do you already have a project? Give it to your AI, and it brings it into the folder.

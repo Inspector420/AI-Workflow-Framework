@@ -12,6 +12,7 @@ Every choice has a good default, so nobody has to choose anything. To change one
 | Something that is easy to change later | decide it, and mention it | always ask |
 | The yes of the owner | once, for the whole plan | also for every step |
 | Telling what is done | what is new, where to see it, what you chose, what waits for you and why | anything, but always say what wasn't tested |
+| What changed in the project, piece by piece | under that, each time you changed something, as `Skills/Explain.md` says | only when the owner asks |
 | Something new | plan it first | try it first, and plan what stays |
 | Who works | one session does everything | one talks and directs, others build |
 | Docs | one for each part | one for each concept, or both |
