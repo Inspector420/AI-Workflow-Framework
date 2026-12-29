@@ -15,7 +15,7 @@ save                           check the machinery, and keep the whole project a
 back <version> <file>          bring a file back as it was. Without a file, it shows the versions
 
 Also: check (what save checks, without saving), weight (where you have to read the most), map (makes Map.html again),
-zip (everything in one file, to give away), follow all (what nobody looked at for the longest time)"""
+zip (everything in one file, to keep or to move), follow all (what nobody looked at for the longest time)"""
 
 
 class Out:

@@ -10,7 +10,7 @@ SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:ghp|gho|ghs|ghu|github_
                     rf"|(?i:{KEY}['\"]?\s*[:=]\s*(?!(?-i:{WORD}))['\"][^'\"\s]{{6,}}['\"])"
                     r"|(?i:\b[a-z0-9_]*_(?:pass|pw)['\"]?\s*[:=]\s*['\"][^'\"\s]{6,}['\"])"      # DB_PASS
                     r"|(?i:\b[a-z0-9_]+_key['\"]?\s*[:=]\s*['\"](?=[^'\"\s]*[0-9])(?=[^'\"\s]*[a-z])[a-z0-9+/=_.-]{16,}['\"])")      # OPENAI_KEY, when it looks like one
-BARE = re.compile(rf"(?i){KEY}\s*[:=]\s*[^\s'\"$<{{(\[]{{6,}}\s*$")      # in a file of settings, no quotes are needed
+BARE = re.compile(rf"(?i)(?:{KEY}|\b[a-z0-9_]*_(?:pass|pw))\s*[:=]\s*[^\s'\"$<{{(\[]{{6,}}\s*$")      # in a file of settings, no quotes are needed
 SAID = re.compile(rf"(?i)\b{KEY}\b\W{{0,3}}(?:[:=]|\bis\b)\W{{0,3}}(?=[^\s]*[0-9])(?=[^\s]*[A-Za-z])[A-Za-z0-9!@#$%^&*_+.-]{{8,}}[`'\"*.]*\s*$")      # in a page somebody just writes it down
 SETTINGS = (".env", ".yml", ".yaml", ".ini", ".cfg", ".conf", ".toml", ".properties")
 FAKE = "not a real key"      # write this on the line of a made-up key in a test
@@ -20,11 +20,11 @@ WHY = ("Rule", "Lesson", "History")      # a rule points to its lesson, a lesson
 LONG, LINES, NO_BLOCKS, MANY, DAYS = 1000, 600, 250, 10, 30      # words, lines of code, lines before blocks help, rules at one folder, days that an issue waits
 
 
-def secrets(project):
-    """Lines that look like a password or a key."""
+def secrets(project, paths=None):
+    """Lines that look like a password or a key, in the project or in these files."""
     out = []
-    for path in project.files + project.hidden:
-        settings = path in project.hidden or path.endswith(SETTINGS)
+    for path in project.files + project.hidden if paths is None else paths:
+        settings = path in project.hidden or os.path.basename(path).startswith(".") or path.endswith(SETTINGS)
         for n, line in enumerate((project._text(path) or "").split("\n"), 1):
             if (SECRET.search(line) or settings and BARE.search(line) or path.endswith((".md", ".txt")) and SAID.search(line) and not re.search(rf"(?i){ID}", line)) and FAKE not in line:
                 out.append(f"{path}, line {n} looks like a password or a key. A real one may only be in a file .env. Is it made up? Then write on that line: {FAKE}")

@@ -32,7 +32,7 @@ One session does everything, unless the owner prefers something else. It can als
 
 There is one real project folder, and one session saves in it. A copy is only for trying, because two copies give the same ID to different things, and no tool joins them again.
 
-If you only got a zip, ask first if it is the newest. Then your copy is the real project until you give it back. Save in it, and give the owner the new zip. They unpack it beside the old folder, and copy over what is never in a zip: `.env`, `.git`, `Project/.saves/files` with the older versions, and what people or programs filled in. Until then nobody else saves.
+If you only got a zip, ask first if it is the newest. Then your copy is the real project until you give it back. Save in it, and give the owner the new zip. They unpack it beside the old folder, and copy over what is never in a zip: files with keys, like `.env` or `prod.env`, `.git`, `Project/.saves/files` with the older versions, and what people or programs filled in. Until then nobody else saves.
 
 ## Project skills and project flows: only one project has them
 

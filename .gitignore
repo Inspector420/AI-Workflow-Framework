@@ -1,10 +1,15 @@
 # Keys and passwords stay on your own computer
-.env
+*.env
+*.ENV
+*.env.local
 .env.*
 .ENV*
 !.env.example
 !.env.sample
 !.env.template
+!example.env
+!sample.env
+!template.env
 
 # Logs can hold a key, and are made again by themselves
 *.log

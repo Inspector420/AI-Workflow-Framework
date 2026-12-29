@@ -18,6 +18,6 @@ Every choice has a good default, so nobody has to choose anything. To change one
 | Looking after the project | when the owner asks, and after a big plan | more often |
 | How long tests may take | 30 minutes | 1 to 120 minutes |
 
-What isn't in this table is free, like saving in git as well.
+What isn't in this table is free, like saving in a private git as well.
 
 **What can't change** is what a skill begins with and what it leaves behind, because everything else counts on that. There is a plan before there is work, only the owner says yes, and what is linked was checked.

@@ -6,13 +6,22 @@ from tool_check import secrets
 from tool_save import differences, last
 
 
+def goes_along(main):
+    """Every folder of the main folder with its files, without what programs made, keys and logs."""
+    for here, folders, files in os.walk(main):
+        folders[:] = sorted(f for f in folders if not made_by_program(here, f))
+        yield here, kept_files(here, files)
+
+
 def run(root, words):
     project, main = Project(root), os.path.realpath(os.path.join(root, ".."))
     number = last(project)[0]
     if not is_empty(project) and (not number or differences(project)):
         print("Something changed since the last save. First: save")
         return 1
-    secret = secrets(project)
+    packed = [os.path.join(here, f) for here, files in goes_along(main) for f in files]
+    beside = [os.path.relpath(p, root).replace(os.sep, "/") for p in packed if not p.startswith(os.path.realpath(root) + os.sep)]      # what lies beside the project goes along too, and no save ever looked at it
+    secret = secrets(project) + secrets(project, beside)
     if secret:
         print("No zip was made.\n" + "\n".join("  " + s for s in secret))
         return 1
@@ -38,9 +47,7 @@ def run(root, words):
                 codes = {l.split("\t")[0] for l in f.read().split("\n") if l}
             for code in sorted(codes):
                 box.write(os.path.join(saves, "files", code), f"{title}/Project/.saves/files/{code}")
-        for here, folders, files in os.walk(main):
-            folders[:] = sorted(f for f in folders if not made_by_program(here, f))
-            for file in kept_files(here, files):
-                box.write(os.path.join(here, file), title + "/" + os.path.relpath(os.path.join(here, file), main).replace(os.sep, "/"))
+        for file in packed:
+            box.write(file, title + "/" + os.path.relpath(file, main).replace(os.sep, "/"))
     print(f"{path}\nUnpack it in a new place, and never over a folder that is in use.")
     return 0

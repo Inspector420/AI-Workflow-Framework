@@ -11,7 +11,7 @@ SKIP = {".git", "node_modules", ".saves", "__pycache__", "dist", ".next", ".nuxt
         ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".idea", ".vscode", ".DS_Store"}      # made by programs, so nobody reads or explains them
 MADE = re.compile(r"(?m)^Made by a program:[ ]*(.+)$")      # a folder can name more of them on its page
 ONLINE = re.compile(r"(?m)^Goes online as it is:[ ]*(.+)$")      # a folder names them on its page. No notes of ours belong in there
-KEYS = re.compile(r"\.env(\.(?!example$|sample$|template$)[\w.-]+)?|.*\.log", re.I)      # the only files that may hold a real key, and logs, because a program can write a key in them. No tool reads or keeps them
+KEYS = re.compile(r"(?!(?:example|sample|template)\.env$).*\.env(?:\.(?:local|dev\w*|prod\w*|staging|test))?|\.env\.(?!example$|sample$|template$)[\w.-]+|.*\.log", re.I)      # the only files that may hold a real key, and logs, because a program can write a key in them. No tool reads or keeps them
 TALK = (DOOR,)
 SEEN = ".saves/seen.txt"                      # when somebody looked at something, and what they saw
 LETTERS = 2.5                                 # about so many letters are one token, for the newest models. For older ones it is more, so this is careful
