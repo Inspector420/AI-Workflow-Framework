@@ -136,9 +136,9 @@ def number(root):
 
 HEAD = """{id}  {title}
 Others count on:   
-Rules:             none
-Lessons:           none
-History:           none"""
+Rules:             nobody looked yet
+Lessons:           nobody looked yet
+History:           nobody looked yet"""
 
 
 def run(root, words):
@@ -156,9 +156,9 @@ def run(root, words):
         if fill:
             print("When it grows, it becomes the plan: what changes, the steps, and what is still open. It keeps this ID.")
         if seen:
-            print("Is it one of these? Then use that one:\n" + "\n".join(f"  {p.id}  {p.title}{'   (over)' if p.archived else ''}" for p in seen[:5]))
+            print(("Does it replace one of these? Then end the older one:\n" if kind == "History" else "Is it one of these? Then use that one:\n") + "\n".join(f"  {p.id}  {p.title}{'   (over)' if p.archived else ''}" for p in seen[:5]) + ("\nIs it back, and that one is over? Then keep the new one, and say in it what is different now." if kind != "History" and any(p.archived for p in seen[:5]) else ""))
         return 0
     id = next_id(project, kind)
-    print(("Put this at the top, as a comment. \"None\" means that you looked.\n\n" if kind == "File" else "Put this above it, as a comment.\n\n" if kind == "Block" else "Put this in its " + ABOUT + ".\n\n") +
+    print(("Put this at the top, as a comment. Look what counts here, and write it there. Is there nothing? Then write: none\n\n" if kind == "File" else "Put this above it, as a comment.\n\n" if kind == "Block" else "Put this in its " + ABOUT + ".\n\n") +
           HEAD.format(id={"Block": "--- ", "Folder": "# "}.get(kind, "") + id, title=title) + "\n\nPut it in before you ask for another one, or they get the same number.")
     return 0

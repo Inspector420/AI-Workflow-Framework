@@ -7,6 +7,7 @@ from tool_follow import tests_of
 
 HOME, ALL, SOME, WHERE = "Tools/_ABOUT.md", "All tests", "Some tests", "AI side"
 MINUTES = 30      # after that, a test hangs
+NOTHING = "\nNOTHING WAS TESTED, so nothing is saved. That says nothing about the work. Do first what stands above."
 READY, LOG, OWNER = "First time", "What the owner ran", "owner's computer"
 
 
@@ -22,7 +23,17 @@ def last_results(project):
 
 def passed(project):
     """Did a tool see all tests pass, for the code as it is now? What a person typed does not count here."""
-    return any(r[1] == "pass" and r[3] == "all tests" and r[4] == app_code(project) + ("" if r[2] == OWNER else ":" + by(project)) for r in last_results(project).values())
+    return any(r[1] == "pass" for r in here_results(project)) and not wrong_at(project)
+
+
+def here_results(project):
+    """The last result of each place, only for the code as it is now."""
+    return [r for r in last_results(project).values() if r[3] == "all tests" and r[4] == app_code(project) + ("" if r[2] == OWNER else ":" + by(project))]
+
+
+def wrong_at(project):
+    """Where they went wrong, for the code as it is now. Good in one place doesn't take that away."""
+    return [r[2] for r in here_results(project) if r[1] == "fail"]
 
 
 def by(project):
@@ -74,12 +85,12 @@ def by_owner(project):
 
 
 def start(root, line, files=(), minutes=MINUTES):
-    """Runs it, shows what it says, and gives back if it went well. It gets no keyboard, so it cannot wait for somebody to type."""
+    """Runs it, shows what it says, and gives back if it went well, or None when it says itself that nothing was tested. It gets no keyboard, so it cannot wait for somebody to type."""
     line = re.sub(r"^python3?(?= )", lambda m: f'"{sys.executable}"', line)      # on Windows, Python has another name
     line += "".join(f' "{f}"' for f in files)
     print(line + "\n", flush=True)
     run = subprocess.Popen(line, shell=True, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **({} if os.name == "nt" else {"start_new_session": True}))
-    late = []
+    late, told = [], []
 
     def stop():      # a test that hangs would keep everybody waiting forever
         late.append(1)
@@ -94,12 +105,13 @@ def start(root, line, files=(), minutes=MINUTES):
     try:
         for part in run.stdout:
             print(part.decode("utf-8", errors="replace"), end="", flush=True)
+            told.append(part) if re.match(rb"(?i)\W*(?:wrong\W+)?(?:nothing (?:is|was) tested|not tested)\b", part) else None
         good = run.wait() == 0
     finally:
         clock.cancel()
     if late:
         print(f"\nStopped after {minutes} minutes. Does a test hang? Do they really need longer? Then say it in Project/Preferences.md, like: How long tests may take: 60 minutes")
-    return good and not late
+    return None if told and not good and not late else good and not late
 
 
 def run(root, words):
@@ -131,6 +143,9 @@ def run(root, words):
             return 1
         if some:
             good = start(root, some, files, limit)
+            if good is None:
+                print(NOTHING + help)
+                return 1
             print(f"\n{'Good' if good else 'WRONG'}: {len(files)} file{'' if len(files) == 1 else 's'} with tests. This is not saved, because only a run of all tests says that everything works." + ("" if good else help))
             return 0 if good else 1
         print("These tests are part of the command for all tests, so here are all of them." if not files else "This project cannot run only some tests, so here are all of them.")
@@ -140,6 +155,9 @@ def run(root, words):
         return 1
     before, went = app_code(project), max((r[0] for r in results(project) if r[1] == "pass" and r[3] == "all tests" and r[4].split(":")[0] == app_code(project)), default="")
     good = start(root, line, minutes=limit)
+    if good is None:
+        print(NOTHING + help)
+        return 1
     if app_code(Project(root)) != before:
         print("\nThe code or its tools changed while the tests ran, so this result is not saved. Run them again.")
         return 1
@@ -147,5 +165,5 @@ def run(root, words):
     if went and not good:
         print(f"\nWRONG, and saved. But the same code passed all tests on {went}. So look first at this computer, at what else changed, like the command for the tests, or at a test that only goes wrong sometimes. That is a mistake too." + help)
         return 1
-    print("\n" + ("Good: all tests. " if good else "WRONG. Repair it and run them again. Not now? Then record it as an issue. ") + "The result is saved." + ("" if good else help))
+    print("\n" + ("Good: all tests. " if good else "WRONG. Is the work wrong, or did the owner want something else than the test says? Correct that one, and run them again. Not now? Then record it as an issue. ") + "The result is saved." + ("" if good else help))
     return 0 if good else 1

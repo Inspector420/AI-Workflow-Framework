@@ -50,7 +50,7 @@ def run(root, words):
         return 1
     users = [p for p in (project.pieces[i] for i in project.used_by.get(piece.id, [])) if not p.archived] if piece.kind not in FINE_TO_NAME else []      # a doc may still say which plan it came from
     if users:
-        print(f"These still point to {piece.id}. First change them:\n" + "\n".join(f"  {p.id}  {p.title}   in Project/{p.path}" for p in users))
+        print(f"These still point to {piece.id}. First change them:\n" + "\n".join(f"  {p.id}  {p.title}   in Project/{next((x[3] for x in p.pointers if x[0] == piece.id), p.path)}" for p in users))
         return 1
     if piece.kind == "Plan" and not re.match(r"(?i)(built|stopped)\b", why):
         print(f'Begin with built or stopped, like: end {piece.id} "built, <the doc> tells it"   or: end {piece.id} "stopped: ..."')
@@ -104,6 +104,9 @@ def run(root, words):
         f.write(text)
     os.replace(os.path.join(root, piece.path), home)
     print(f"{piece.id}  {piece.title} has ended. It is kept in Archive." + (f"\nIt said that it is right again when: {goal}" if goal else "") + ("\nNothing changed in what it is about since it came. That is right if you only had to try or find out something. But a mistake in the code is still there." if same else "") + (f"\nDidn't you see that? Then move it back to Project/{os.path.dirname(piece.path)}, and take out its line \"Ended:\"." if goal or same else ""))
+    made = [f"  step {n}: {what}" for n, what, state, _ in steps(piece) if state != "open"] if piece.kind == "Plan" and not built else []
+    if made:
+        print("These steps were made already, or begun. Should that stay? If not, take it away, also where a doc tells it:\n" + "\n".join(made))
     left = names_in(Project(root), {piece.id, piece.title})
     if left:
         print("These still name it. Is what they say still true?\n" + "\n".join("  Project/" + l for l in left[:20]) + (f"\n  and {len(left) - 20} more: follow" if len(left) > 20 else ""))

@@ -7,7 +7,7 @@ STAMP = "Template/Tools/version.txt"
 
 
 def code(project):
-    """One code for everything in Core and Template. It does not matter how lines end, so a copy on Windows stays the same."""
+    """One code for everything in Core and Template, and for AGENTS.md. It does not matter how lines end, so a copy on Windows stays the same."""
     main, rows = os.path.join(project.root, ".."), []
     for level in STOCK:
         for here, folders, files in os.walk(os.path.join(main, level)):
@@ -17,6 +17,11 @@ def code(project):
                 if path != STAMP and file not in SKIP:
                     with open(os.path.join(here, file), "rb") as f:
                         rows.append(path + " " + hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest())
+    try:
+        with open(os.path.join(main, "AGENTS.md"), "rb") as f:
+            rows.append("AGENTS.md " + hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest())
+    except OSError:
+        rows.append("AGENTS.md is not there")
     return hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()[:16]
 
 

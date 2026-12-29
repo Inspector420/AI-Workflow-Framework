@@ -1,17 +1,17 @@
 # Find: what something is, what you have to know there, and what is planned or wrong. It also searches.
 import os, re
-from read_project import Project, approval, is_idea, who_is_here
+from read_project import LIKES, Project, approval, is_idea, who_is_here
 from tool_save import doubts
 
 
-PLACES = (("Code/", "the work itself"), ("Docs/Issues", "an issue: this is wrong, or not known"), ("Docs/Ideas", "an idea: not agreed, and not there"), ("Docs/Plans", "a plan: agreed, and not all of it is there"), ("Docs", "a doc: this is how it is"),
+PLACES = (("Code/", "the work itself"), ("Docs/Issues", "an issue: this is wrong, or not known"), ("Docs/Ideas", "an idea: not agreed, and not there"), ("Docs/Plans", "a plan: agreed, and not all of it is there"), ("Docs/Vision", "the vision: this is how it should be"), ("Docs", "a doc: this is how it is"),
           ("Memory", "memory"), ("Skills", "a skill of this project"), ("Flows", "a flow of this project"), ("Tools", "a tool, or a test"), ("Archive", "over: this is only kept"))
 
 
 def fits(piece):
     """In which part of the project this stands."""
     if piece.kind == "Plan" and not piece.archived:
-        return "[an idea: not agreed, and not there]" if is_idea(piece) else "[a plan: agreed, and not all of it is there]"
+        return "[an idea: not agreed, and not there]" if is_idea(piece) else f"[a plan: {approval(piece)}]" if approval(piece) else "[a plan: agreed, and not all of it is there]"
     return next((f"[{what}]" for place, what in PLACES if (piece.path + "/").startswith(place)), "[the whole project]")
 
 
@@ -107,17 +107,20 @@ def run(root, words):
         def where(p):      # the line that holds the word, unless it is the title
             line = next((l for l in p.text.split("\n") if text.lower() in l.lower()), "").strip()
             return "" if text.lower() in p.title.lower() else "\n      " + (line if len(line) < 120 else line[:117] + "...")
-        print("\n".join(f"  {p.id}  {p.title}{'   (over)' if p.archived else '   (an idea)' if is_idea(p) else '   (a plan)' if p.kind == 'Plan' else ''}{where(p)}" for p in found) if found else "Not in the project itself." if below else "Nothing found. Give a word, an ID, a file or a folder.")
+        liked = [l.strip() for l in project.likes.split("\n")[1:] if text and whole.search(l)] if text else []
+        if liked:
+            print("In the preferences\n" + "\n".join("  " + (l if len(l) < 150 else l[:147] + "...") for l in liked[:6]) + "\n")
+        print("\n".join(f"  {p.id}  {p.title}{'   (over)' if p.archived else '   (an idea)' if is_idea(p) else '   (a plan)' if p.kind == 'Plan' else ''}{where(p)}" for p in found) if found else "Nowhere else in the project." if liked else "Not in the project itself." if below else "Nothing found. Give a word, an ID, a file or a folder.")
         if left > 0:
             print(f"  And {left} more. Use another word to find less.")
         if below and not found:      # how we work is seldom what you look for
             print("\nIn Core and Template\n" + "\n".join(f"  {f}\n      {l if len(l) < 120 else l[:117] + '...'}" for f, l in below[:12]))
-        return 0 if found or below else 1
+        return 0 if found or below or liked else 1
     who_is_here(project, [piece.id])
     old = doubts(project)
     for id in [piece.id] + ([p.id for p in project.pieces.values() if p.kind == "Block" and p.path == piece.path and p.path.endswith(".md")] if piece.kind == "Doc" else []):
         if id in old:
-            print(f"NOT CHECKED YET: {old[id][0]}  {project.pieces[old[id][0]].title if old[id][0] in project.pieces else ''} changed, and nobody looked at {id} after that.\n")
+            print(f"NOT CHECKED YET: {', '.join(w + '  ' + project.pieces[w].title if w in project.pieces else w for w, *_ in old[id])} changed, and nobody looked at {id} after that.\n")
     print(fits(piece))
     print(f"{piece.id}  {piece.title}\n{piece.path or 'README.md'}" + (f", line {piece.line}" if piece.kind == "Block" else ""))
     has_way = piece.kind in ("Folder", "File", "Block", "Doc", "Plan", "Issue", "Idea", "Skill", "Flow") and not piece.archived
@@ -129,7 +132,7 @@ def run(root, words):
         lines, always = [], [i for p in way + [piece] for i, *_ in p.pointers if i in project.pieces and project.pieces[i].kind in ("Rule", "Lesson")]
         always = [i for i in dict.fromkeys(always) if any(not project.when(pointer) for p in way + [piece] for pointer in p.pointers if pointer[0] == i)]
         for p in way:
-            for pointer in p.pointers:
+            for pointer in [x for x in p.pointers if x[3] != LIKES or not any(y[0] == x[0] and y[3] != LIKES for y in p.pointers)]:      # the front says when, and the preferences only name it
                 id, when = pointer[0], project.when(pointer)
                 if re.sub(r"-\d+$", "", id) in ("Rule", "Lesson", "Skill", "Flow") and id in project.pieces:
                     lines.append(f"  {id}  {project.pieces[id].title}{f'   ({when})' if when else ''}   from {p.id}")
@@ -151,7 +154,7 @@ def run(root, words):
         print("\nWORD FOR WORD\n" + "\n\n".join(project.pieces[i].text.strip() for i in always))
     blocks = [p for p in project.pieces.values() if p.kind == "Block" and p.path == piece.path and piece.kind == "File"]
     if blocks:
-        print("\nIts blocks\n" + "\n".join(f"  {p.id}  {p.title}   line {p.line}" for p in blocks))
+        print("\nIts blocks\n" + "\n".join(f"  {p.id}  {p.title}   line {p.line}" + "".join(f"\n      {i}  {project.pieces[i].title}" for i in dict.fromkeys(x[0] for x in p.pointers) if i in project.pieces and project.pieces[i].kind in ("Rule", "Lesson")) for p in blocks))
     old = [n for n, text in project.changes().items() if re.search(rf"(?m)^{piece.id}  ", text)]
     if old:
         print("\nIt changed in version " + ", ".join(map(str, old)) + f". How it was before: Project/.saves/Changes-{old[-1]:03}.md")

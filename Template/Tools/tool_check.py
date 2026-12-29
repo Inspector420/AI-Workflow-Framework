@@ -39,7 +39,7 @@ def how_exists(project, way):
 
 def problems(project):
     """What is broken, and what to look at."""
-    from tool_save import asked, last, old_loads
+    from tool_save import asked, dropped, last, old_loads
     from tool_stamp import code as code_of, stamp
     from tool_test import HOME as TESTS, missing
     fix, know, pieces, before = [], [], project.pieces, last(project)[2]
@@ -110,9 +110,9 @@ def problems(project):
         if ended is not None:
             fix.append(f"{name} says that it ended, and it isn't in Archive. Is it over? Use: end. Is it open again? Then take out its line \"Ended:\"")
         old = json.loads(before[p.id][4]) if p.id in before and before[p.id][4] else ""
-        if p.kind == "Plan" and old and not approval(p) and f": {agreed}" in re.sub(r":\s+", ": ", old) and asked(old) != asked(p.text.strip()):
+        if p.kind == "Plan" and old and not approval(p) and f": {agreed}" in re.sub(r":\s+", ": ", old) and dropped(project, old, p.text):
             know.append(f"{name} changed after the owner said yes. Is it still what they want? Tell them what changed")
-        if p.kind == "History" and old and asked(old) != asked(p.text.strip()):
+        if p.kind == "History" and old and asked(project, old) != asked(project, p.text.strip()):
             know.append(f"{name} changed. History tells what happened, so write something new beside it instead")
         if p.kind == "Plan" and not p.archived and agreed and not said_yes(agreed) and re.search(r"\d|\"", agreed) and not re.search(r"(?i)\b(no|not|declined|refused|later|wait\w*|maybe)\b", agreed):
             know.append(f"{name} says behind Approved: {agreed}. That is not read as a yes. Did the owner agree? Then write: yes, <date>: \"<their words>\"")
@@ -120,7 +120,7 @@ def problems(project):
             know.append(f"{name} has steps that can't be read. Write them as: 1. What works then")
         if p.kind == "Issue":
             since = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)", line_of(p, "Since") or "")
-            if since and (datetime.date.today() - datetime.date(*map(int, since.groups()))).days > DAYS:
+            if since and (datetime.date.today() - datetime.date(*map(int, since.groups()))).days > DAYS and not line_of(p, "When"):
                 know.append(f"{name} is open for more than {DAYS} days. Ask the owner: now, later, or never?")
     soon = [pieces[i] for i in project.roadmap()["Now"] + project.roadmap()["Next"]]
     places = {p.id: [i for i, *_ in p.pointers if i in pieces and pieces[i].kind in ("Folder", "File", "Block")] for p in soon}
@@ -135,6 +135,7 @@ def problems(project):
         if not path.startswith("Archive/") and re.search(r"(?m)^\W*(File|Block|Folder)-new  ", project._text(path) or ""):
             fix.append(f"{path} still needs a number for its ID. \"save\" gives it")
     fix += secrets(project) + [f"{l}, and that file is somewhere else now" for l in old_loads(project)]
+    know += [f"{l}, and that file was there in an older version" for l in old_loads(project, True) if l not in old_loads(project)]
     if missing(project):
         know.append(f"Nothing tells how to run the tests. Write it in {TESTS}, behind \"All tests:\"")
     unseen = [p.path or DOOR for p in pieces.values() if p.kind in ("Folder", "File") and not p.archived and LOOKED in p.text]
@@ -146,7 +147,7 @@ def problems(project):
             if way != ABOUT and not any(os.path.exists(os.path.normpath(os.path.join(main, start, way))) for start in (os.path.dirname(path), "")):
                 fix.append(f"{path} leads to {way}, and that is not there")
     if project.stock and stamp(project)[1] != code_of(project):
-        fix.append(f"The core or the template isn't the same anymore as version {stamp(project)[0]}. Nobody changes them inside a project. Put it back from the zip of the framework. Did the owner want something different? Then it is a line in Preferences.md, or a skill or flow of the project")
+        fix.append(f"The core, the template or AGENTS.md isn't the same anymore as version {stamp(project)[0]}. Nobody changes them inside a project. Put it back from the zip of the framework. Did the owner want something different? Then it is a line in Preferences.md, or a skill or flow of the project")
     return fix, know
 
 

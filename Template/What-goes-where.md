@@ -15,7 +15,7 @@ What is wanted, what there is and what is known are kept apart, so nobody takes 
 | `Memory` | rules, lessons and history |
 | `Preferences` | how the owner likes to work, in every job |
 | `Skills` | how one job is done here, like making the folder for uploading |
-| `Flows` | several skills in an order, with the owner in between, like a whole release |
+| `Flows` | several skills in an order, with the owner in between, like a whole release. How far one is, stands in an issue |
 | `Code` | the work itself |
 | `Tools` | what you need to run it and test it |
 | `Archive` | what is built, solved or over. Nobody has to read it |

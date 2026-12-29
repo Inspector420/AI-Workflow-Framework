@@ -32,4 +32,4 @@ They do what takes no thinking. Judging is yours. Without Python you can still w
 
 ## Never without the owner
 
-Putting something online, spending money, contacting people and deleting for good need a clear yes, every time. Only a flow of the project can hold a lasting yes, for the one thing it does. Never write down a password or a key. The owner puts it in a file called `.env`.
+Putting something online, spending money, contacting people and deleting for good need a clear yes, every time. Only a flow of the project can hold a lasting yes, for the one thing it does. It has the owner's words, like `Approved: yes, 27 December: "..."`, and points to exactly what may be run. Never write down a password or a key. The owner puts it in a file called `.env`.

@@ -16,7 +16,7 @@ One message can hold all of these, so give it back sorted: what you do now, what
 - "That's a skill for uploading: tests first. I open it when you want to upload."
 - "That's a preference of this project: two questions at a time, instead of one. I know it in every new chat."
 
-Never ask them which kind it is. Say "I see it" only when something points to it, and "done" only for what you saw happen.
+Does the work not do it yet? Say that too. Never ask them which kind it is. Say "I see it" only when something points to it, and "done" only for what you saw happen.
 
 "What did we agree?" and "forget that" begin with `find kept`. Not there? `find` their word, because it can be in a doc, a plan or an ended issue. Name only what they can mean. When something goes, take it away everywhere it stands. Does the work still do it? Say so, and ask if that goes too.
 
@@ -34,7 +34,9 @@ Never ask them which kind it is. Say "I see it" only when something points to it
 
 ## When they say "do it"
 
-That is their yes to the plan as they know it. If you added something since then, name it first.
+That is their yes to the plan as they know it. If you added something since then, name it first. A yes to one piece is only for that piece. Give it its own plan, and the rest stays an idea.
+
+Before you change something, also something small, `find` it. Then you see what counts there and what is planned. Does it go against something from before? Say in a sentence what it replaces.
 
 Build it step by step, and Maintain what each step touches. After the last step, look once with Optimize, Maintain what that changed, see that the docs tell it, and end the plan. Come back earlier only when the plan turns out to be wrong, or for something that only the owner may do.
 

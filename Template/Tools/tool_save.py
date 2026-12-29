@@ -45,7 +45,7 @@ def code_marks(project):
     """A code for every part of the app, without its comments: {ID: code}."""
     out = {}
     for p in project.pieces.values():
-        if p.path.startswith("Code/") and p.kind in ("File", "Block") and p.text:
+        if (p.path.startswith("Code/") or p.path.startswith("Tools/") and "test" not in p.path.lower()) and p.kind in ("File", "Block") and p.text:
             lines, long = p.text.split("\n"), p.path.endswith(".py") and re.search(r"\"\"\"|'''", project._text(p.path) or "")
             out[p.id] = mark("\n".join(l.rstrip() for l in lines if l.strip() and (long or not re.match(r"\s*(//|#(?!\w)|/\*|\*|<!--|--- )", l))).encode())
     return out
@@ -56,17 +56,54 @@ def rows_of(project, name):
     return [r[1:] for r in (l.rstrip("\r").split("\t") for l in (project._text(LIST) or "").split("\n")[1:]) if r[0] == name and len(r) < 6 and r[0] in ("Seal", "Code", "Old", "True", "Same", "In")]
 
 
-def plain(text):
-    """A text without the titles of its pointers: a better title somewhere else is not a change here."""
-    return re.sub(r"\s+", " ", POINTER.sub(r"\1", text.split("\n", 1)[-1])).strip()
+def names(project):
+    """The title of everything, as it is now and as it was in the last version: {ID: {titles}}."""
+    if not hasattr(project, "_names"):
+        project._names = {i: {p.title} for i, p in project.pieces.items()}
+        for i, row in last(project)[2].items():
+            project._names.setdefault(i, set()).add(row[3])
+    return project._names
+
+
+def bare(project, text):
+    """A text without its first line, and without the titles of its pointers: a better title somewhere else is not a change here. What comes behind the title is one."""
+    def cut(m):
+        rest = m.group(2) or ""
+        title = max((t for t in names(project).get(m.group(1), ()) if rest.startswith(t)), key=len, default="")
+        return m.group(1) + " " + rest[len(title):]
+    return POINTER.sub(cut, text.split("\n", 1)[-1])
+
+
+def plain(project, text):
+    return re.sub(r"\s+", " ", bare(project, text)).strip()
+
+
+def says(project, kind, text):
+    """What it says, for who depends on it. How far a plan is, and its steps, change all the time and mean nothing to others."""
+    return asked(project, re.sub(r"(?ms)^(?:##+ |\*\*)?Steps\b.*?(?=^## |^[A-Z][^\n]{0,60}:[ ]*$|\Z)", "", text)) if kind == "Plan" else plain(project, text)
+
+
+TEXTS = ("Rule", "Lesson", "Doc", "Skill", "Flow", "Plan")      # their old text is kept, so we compare that
 
 
 def meaning(project):
-    """A code for everything that other places can depend on: the code of the app, the rules, the lessons and the pages."""
+    """A code for everything that other places can depend on: the code, the rules, the lessons, the docs, the skills, the flows and the agreed plans."""
     out = code_marks(project)
-    out.update((p.id, mark(plain(p.text).encode())) for p in project.pieces.values() if p.kind in ("Rule", "Lesson", "Doc") and not p.archived)
+    out.update((p.id, mark(says(project, p.kind, p.text.strip()).encode())) for p in project.pieces.values() if p.kind in TEXTS and not p.archived and not is_idea(p))
     out.update((i, mark("\n".join(names).encode())) for i, names in holding(project).items())
+    out[LIKES] = mark(plain(project, project.likes.strip()).encode())
     return out
+
+
+def meant(project):
+    """The same codes, as they were in the last version."""
+    then = dict(r[:2] for r in rows_of(project, "Code"))
+    for id, row in last(project)[2].items():
+        if id.split("-")[0] in TEXTS and row[4] and not row[1].startswith(("Docs/Ideas/", "Archive/")):
+            then[id] = mark(says(project, id.split("-")[0], json.loads(row[4])).encode())
+        elif id == LIKES and row[4]:
+            then[id] = mark(plain(project, json.loads(row[4])).encode())
+    return then
 
 
 def holding(project):
@@ -82,13 +119,17 @@ def holding(project):
 
 
 def what_changed(project):
-    """The code, rules, lessons and pages that mean something else than in the last version."""
-    then = dict(r[:2] for r in rows_of(project, "Code"))
+    """Everything that means something else than in the last version."""
+    then = meant(project)
     return [i for i, c in meaning(project).items() if i in then and then[i] != c]
 
 
 def follow_back(project, id):
     """What points to this directly, and says or does something because of it."""
+    if id == LIKES:      # what the changed lines point to, and what says itself that it goes by the preferences
+        was, new = [set(t.split("\n")) for t in (json.loads(last(project)[2].get(LIKES, ("",) * 5)[4] or '""'), project.likes.strip())]
+        named = {m.group(1) for l in was ^ new for m in POINTER.finditer(l)}
+        return [p.id for p in project.pieces.values() if p.kind in ("Rule", "Skill", "Flow", "Doc", "Lesson") and not p.archived and (p.id in named or re.search(r"\bPreferences(?:\.md)?\b", p.text))]
     piece, out = project.pieces[id], []
     from_app = piece.path.startswith("Code/")
     ids = project.used_by.get(id, []) + (project.used_by.get(project.page(piece).id, []) if from_app else [b for p in project.pieces.values() if p.kind == "Block" and p.path == piece.path for b in project.used_by.get(p.id, [])] if piece.kind == "Doc" else [])
@@ -101,10 +142,12 @@ def follow_back(project, id):
     for i in dict.fromkeys(ids):
         p = project.pieces[i]
         home = project.page(p)
-        code = p.path.startswith("Code/") and p.path != "Code" and piece.kind == "Rule"      # code follows a rule
+        code = p.path.startswith("Code/") and p.path != "Code" and (piece.kind == "Rule" or from_app and p.kind in ("File", "Block") and i in project.used_by.get(id, []))      # code follows a rule, and code that names other code counts on it
         text = (home.kind in ("Doc", "Rule", "Lesson", "Skill", "Flow", "Plan") and not (home.kind == "Plan" and is_idea(home)))
         if not p.archived and not project.is_test(p) and home.id != project.page(piece).id and (code or text):
             out.append(i)
+    if from_app and piece.kind != "Folder":      # a lesson that stands at this code tells how it is
+        out += [i for i in dict.fromkeys(x[0] for x in piece.pointers) if i in project.pieces and project.pieces[i].kind == "Lesson" and not project.pieces[i].archived and i not in out]
     if piece.kind == "Rule" and not out:      # it counts for a whole folder, and nothing else names it. Then the folder is where to look
         out = [i for i in project.used_by.get(id, []) if project.pieces[i].kind == "Folder"]
     return out
@@ -114,42 +157,53 @@ def words_of(text):
     return re.findall(r"\w+", text.split("\n", 1)[-1].lower())
 
 
-def same_words(project, before, place):
-    """Did only a comma or a space change? Then nobody corrected anything. We only know that when we kept the old text."""
+def old_text(project, before, place):
+    """How a place was in the last version. Empty when its old text wasn't kept, like for code."""
     piece = project.pieces.get(place)
     page = project.page(piece) if piece else None
     old = json.loads(before[page.id][4]) if page and page.id in before and before[page.id][4] else ""
-    if piece and piece.kind == "Block":
-        found = re.search(rf"(?ms)^#+ {piece.id}  .*?(?=^#+ (?:Block|Doc)-|\Z)", old)
-        old = found.group(0) if found else ""
-    return bool(old) and words_of(old) == words_of(piece.text)
+    found = re.search(rf"(?ms)^#+ {piece.id}  .*?(?=^#+ (?:Block|Doc)-|\Z)", old) if old and piece.kind == "Block" else None
+    return (found.group(0) if found else "") if old and piece.kind == "Block" else old
+
+
+def same_words(project, before, place):
+    """Did only a comma or a space change? Then nobody corrected anything. We only know that when we kept the old text."""
+    old = old_text(project, before, place)
+    return bool(old) and words_of(old) == words_of(project.pieces[place].text)
+
+
+def old_sentence(project, before, place, why):
+    """The sentence that told about it in the last version."""
+    old = old_text(project, before, place)
+    return sentence(project, place, why, old) if old else ""
 
 
 def same_sentence(project, before, place, why):
     """Does the sentence that tells about the change still stand there as it was? Then somebody changed the page, but not that."""
-    piece = project.pieces.get(place)
-    page = project.page(piece) if piece else None
-    old = json.loads(before[page.id][4]) if page and page.id in before and before[page.id][4] else ""
-    if old and piece.kind == "Block":
-        found = re.search(rf"(?ms)^#+ {piece.id}  .*?(?=^#+ (?:Block|Doc)-|\Z)", old)
-        old = found.group(0) if found else ""
-    said = sentence(project, place, why) if old else ""
-    return bool(said) and said == sentence(project, place, why, old)
+    said = old_sentence(project, before, place, why)
+    return bool(said) and said == sentence(project, place, why)
 
 
 def doubts(project):
-    """What we know and nobody looked at after something under it changed: {place: (what changed, since which version)}."""
+    """What nobody looked at after something under it changed: {place: [(what changed, since which version, is that new)]}. Every reason stays until somebody looked at that one. The newest come first."""
     number, before, here = last(project)[0], last(project)[2], now(project)
-    then, code = dict(r[:2] for r in rows_of(project, "Code")), meaning(project)
+    then, code = meant(project), meaning(project)
     same = {(r[0], r[1]) for r in rows_of(project, "Same") if len(r) > 1}      # somebody said: other words, and it means the same
     looked = {tuple(r[:3]) for r in rows_of(project, "True")}
     changed = [i for i in code if i in then and then[i] != code[i] and (i, code[i]) not in same]
-    found = [(r[0], r[1], int(r[2])) for r in rows_of(project, "Old") if r[0] in here] + [(p, i, number + 1) for i in changed for p in follow_back(project, i)] + [(i, i, number + 1) for i in changed if i.startswith("Folder-")]
+    found = {(r[0], r[1]): int(r[2]) for r in rows_of(project, "Old") if r[0] in here}
+    for pair in [(p, i) for i in changed for p in follow_back(project, i) + [i] * i.startswith("Folder-")]:
+        found.setdefault(pair, number + 1)      # was it open already? Then it is open since then
     out = {}
-    for place, why, since in [f for f in found if (f[1], code.get(f[1])) not in same]:
-        corrected = place in here and (place not in before or before[place][0] != here[place][0] and not same_words(project, before, place) and not (place in before and same_sentence(project, before, place, why)))      # or it was only written now
-        if place in here and not corrected and (place, why, code.get(why, "-")) not in looked:
-            out.setdefault(place, (why, since))
+    for new, since, place, why in sorted(((w in changed, v, p, w) for (p, w), v in found.items()), key=lambda f: (not f[0], -f[1])):
+        edited = place in here and (place not in before or before[place][0] != here[place][0] and not same_words(project, before, place))
+        if edited and place in before and place != why:      # somebody changed something in it. Was it this? If we can't see that, it stays
+            edited = bool(old_sentence(project, before, place, why)) and not same_sentence(project, before, place, why)
+        if new and not edited and place in here and place in before and why in project.pieces:      # does it only point there since now? Then somebody just wrote that, and there is nothing to ask
+            spot = {why, project.page(project.pieces[why]).id} | {w.id for w in project.way(project.pieces[why]) if w.path not in ("", "Code")}
+            edited = bool(spot & set(here[place][2].split())) and not spot & set(before[place][2].split())
+        if place in here and not edited and not {(place, why, c) for c in [code.get(why, "-")] + [then.get(why, "-")] * (not new)} & looked:
+            out.setdefault(place, []).append((why, since, new))
     return out
 
 
@@ -168,22 +222,49 @@ def sentence(project, place, why, text=None):
     return line if len(line) < 150 else line[:147] + "..."
 
 
+def answered(whys):
+    """What one "right" is about: the new reasons. Who looks at a change thinks of that one, so older reasons stay, and get their own look."""
+    return [w for w in whys if w[2]] or whys
+
+
 def show_doubts(project, old):
-    """The list to look at, sorted by what changed. One answer can be enough."""
-    out, whys = [], dict.fromkeys(w for w, _ in old.values())
+    """The list to look at: every place once, with all its reasons. What is new comes first, with the sentence that tells about it. Older ones are one line."""
+    out, older = [], []
     was, now_in = {r[0]: r[1].split("|") if r[1] else [] for r in rows_of(project, "In") if len(r) > 1}, holding(project)
-    for why in [w for w in whys if old.get(w, ("",))[0] == w]:      # a folder with something else in it than before
-        p, before, here = project.pieces[why], was.get(why), now_in.get(why, [])
-        more = [f"new in it: {', '.join(x for x in here if x not in before)}"] * bool(before is not None and set(here) - set(before)) + [f"gone: {', '.join(x for x in before if x not in here)}"] * bool(before and set(before) - set(here))
-        out.append(f"  {why}  {p.title}   ({p.path}{'; ' + '; '.join(more) if more else ''})\n      \"{first_words(p)}\"\n      Do its title and this sentence still say what it is for? Or does the new thing belong somewhere else?")
-    for why in whys:
-        if not [p for p, (w, _) in old.items() if w == why and p != why]:
-            continue
-        out.append(f"  {why}  {project.pieces[why].title if why in project.pieces else ''}  changed. This depends on it:")
-        for place in [p for p, (w, _) in old.items() if w == why and p != why]:
-            said = sentence(project, place, why)
-            out.append(f"      {place}  {project.pieces[place].title}" + (f'   "{said}"' if said else ""))
-    return "\n".join(out) + "\nNot right anymore? Correct it.\nStill right? Say: right <ID> \"<what you saw>\"\nDid you only change the words of the first one, and not what it means? Say for that one: right <ID> \"only other words\""
+    title = lambda i: f"{i}  {project.pieces[i].title}" if i in project.pieces else i
+    for place, whys in old.items():
+        p, rest = project.pieces.get(place), [w for w, *_ in answered(whys) if w != place]
+        before = [w for w, *_ in whys if w not in rest and w != place]
+        because = "   (" + "; ".join([f"because of {', '.join([title(w) for w in rest[:3]] + rest[3:])}"] * bool(rest) + [f"from before: {', '.join(before)}"] * bool(before)) + ")" if rest or before else ""      # all of them, because "right" takes away what stood here
+        if place in [w for w, *_ in whys]:      # a folder with something else in it than before
+            had, here = was.get(place), now_in.get(place, [])
+            more = [f"new in it: {', '.join(x for x in here if x not in had)}"] * bool(had is not None and set(here) - set(had)) + [f"gone: {', '.join(x for x in had if x not in here)}"] * bool(had and set(had) - set(here))
+            out.append(f"  {title(place)}   ({p.path}{'; ' + '; '.join(more) if more else ''}){because}\n      \"{first_words(p)}\"\n      Do its title and this sentence still say what it is for? Or does the new thing belong somewhere else?")
+        elif not whys[0][2]:
+            older.append(f"  {title(place)}{because}")
+        else:
+            said = [s for s in dict.fromkeys(sentence(project, place, w) or (first_words(p) if p.kind == "Lesson" else "") for w in rest) if s]
+            out.append(f"  {title(place)}{because}" + "".join(f'\n      "{s}"' for s in said[:3]))
+    return "\n".join(out + ["Still open from before:"] * bool(older) + older) + "\nNot right anymore? Correct it.\nStill right? Say: right <ID> \"<what you saw>\". That is for what stands behind \"because of\". What stands behind \"from before\" is asked after that\nDid you only change the words of something, and not what it means? Say for that one: right <ID> \"only other words\""
+
+
+def look_once(project):
+    """What belongs to a change too, and needs no answer: the rules that count there, the issues about it, and the plans under a new vision. [(title, [rows])]"""
+    same, code = {(r[0], r[1]) for r in rows_of(project, "Same") if len(r) > 1}, meaning(project)      # somebody said already: only other words
+    changed, row = [project.pieces[i] for i in what_changed(project) if i in project.pieces and (i, code[i]) not in same], lambda i: f"  {i}  {project.pieces[i].title}"
+    code = [p for p in changed if p.path.startswith("Code/") and p.kind in ("File", "Block")]
+    kinds = lambda places, kind: list(dict.fromkeys(i for p in places for i, *_ in p.pointers if i in project.pieces and project.pieces[i].kind == kind and not project.pieces[i].archived))
+    rules = kinds([q for p in code for q in (p, project.page(p))], "Rule")
+    around = [i for i in kinds([w for p in code for w in project.way(p) if w.path], "Rule") if i not in rules]
+    open_ = lambda places: [i for i in dict.fromkeys(i for p in places for i in project.used_by.get(p.id, [])) if project.pieces[i].kind == "Issue" and not project.pieces[i].archived]
+    issues = open_(code)
+    near = [i for i in open_([project.page(p) for p in code]) if i not in issues]
+    out = [("DOES IT STILL FOLLOW THESE? They count for what you changed", [row(i) for i in rules] + ([f"  and {len(around)} more from the folders around it: find {project.page(code[0]).id}" + " and so on" * (len({project.page(p).id for p in code}) > 1)] if around else []))]
+    out += [("IS THIS STILL OPEN? It is about what you changed", [row(i) for i in issues] + ([f"  and {len(near)} more about the same file: {', '.join(near[:8])}"] if near else []))]
+    by = {p.id: [i for i in project.used_by.get(p.id, []) if project.pieces[i].path.startswith("Code/") and project.pieces[i].kind in ("File", "Block")] for p in changed if p.kind == "Lesson"}
+    out += [("DOES THIS CODE DO WHAT THE LESSON SAYS NOW?", [f"{row(i)}: {', '.join(at[:12])}" for i, at in by.items() if at])]
+    out += [("THE VISION CHANGED", ["  Does every agreed plan still fit? See: find plans"])] if any(p.id == "Doc-001" for p in changed) and any(p.kind == "Plan" and not p.archived and not is_idea(p) for p in project.pieces.values()) else []
+    return [(title, rows) for title, rows in out if rows]
 
 
 def last(project):
@@ -203,7 +284,7 @@ def snapshot(project, number, time):
     texts = {p.id: json.dumps(p.text.strip(), ensure_ascii=False) for p in project.pieces.values() if p.kind in KEEP and not p.archived}
     texts[LIKES] = json.dumps(project.likes.strip(), ensure_ascii=False)
     old, was = doubts(project), {r[0]: r[1] for r in rows_of(project, "In") if len(r) > 1}      # as long as nobody looked at a folder, it keeps what stood in it before
-    extra = [("Seal", project.seal())] + [("Code", i, c) for i, c in sorted(meaning(project).items())] + [("In", i, was[i] if old.get(i, ("",))[0] == i and i in was else "|".join(names)) for i, names in sorted(holding(project).items())] + [("Old", i, why, str(v)) for i, (why, v) in sorted(old.items())]
+    extra = [("Seal", project.seal())] + [("Code", i, c) for i, c in sorted(meaning(project).items())] + [("In", i, was[i] if i in [w for w, *_ in old.get(i, [])] and i in was else "|".join(names)) for i, names in sorted(holding(project).items())] + [("Old", i, why, str(v)) for i, whys in sorted(old.items()) for why, v, _ in whys]
     return "\t".join(("Version", str(number), time)) + "\n" + "".join("\t".join(r) + "\n" for r in extra) + "".join("\t".join((id,) + row + (texts.get(id, ""),)) + "\n" for id, row in sorted(now(project).items()))
 
 
@@ -246,7 +327,7 @@ def counts_now(project, before):
         where = ("Found at " if p.kind != "Rule" else "Counts for ") + places[0] + (f", and {len(places) - 1} more" if len(places) > 1 else "") if places else "Nobody meets it, because nothing points to it"
         then = project.met(p, [i for i, row in before.items() if id in row[2].split()])
         what = ("over" if old and p.archived and not old[1].startswith("Archive/") else "" if p.archived else "new" if not old
-                else "changed (only other words? then say nothing)" if old[4] and (old[3], plain(json.loads(old[4]))) != (p.title, plain(p.text)) else "" if places[:1] == then[:1] else "counts now" if not then else "found somewhere else now" if p.kind != "Rule" else "counts for something else now" if places[:1] != then[:1] else "")
+                else "changed (only other words? then say nothing)" if old[4] and (old[3], plain(project, json.loads(old[4]))) != (p.title, plain(project, p.text.strip())) else "" if places[:1] == then[:1] else "counts now" if not then else "found somewhere else now" if p.kind != "Rule" else "counts for something else now" if places[:1] != then[:1] else "")
         if what:
             out.append(f"  {p.kind}, {what}: {id}  {p.title}" + ("" if what == "over" else f". {where}"))
     out += [f"  {id.split('-')[0]}, gone: {id}  {row[3]}" for id, row in before.items() if re.match("Rule|Skill|Flow", id) and id not in here and not row[1].startswith("Archive/")]
@@ -261,8 +342,13 @@ def counts_now(project, before):
 def lost(project, id):
     """After a move: what the old folders said, and the new ones do not. Said once, and not for each block."""
     piece, before = project.pieces.get(id), last(project)[2]
-    if not piece or piece.kind not in ("File", "Folder") or id not in before:
+    if not piece or piece.kind not in ("File", "Folder", "Block") or id not in before:
         return ""
+    if piece.kind == "Block":      # what the old file said counted for it too
+        file = next((i for i, row in before.items() if i.startswith("File-") and row[1] == before[id][1]), "")
+        new = {i for p in project.way(piece) + [piece, project.page(piece)] for i, *_ in p.pointers}
+        gone = [i for i in (before[file][2].split() if file else []) if re.match("Rule|Lesson", i) and i in project.pieces and i not in new]
+        return ". Its old file also said this, and here nothing says it now. Is it still needed? Then add it: " + ", ".join(f"{i}  {project.pieces[i].title}" for i in gone) if gone else ""
     parts = before[id][1].split("/")[:-1]
     old = [p for n in range(1, len(parts) + 1) for p in project.pieces.values() if p.kind == "Folder" and p.path == "/".join(parts[:n])]
     new = {i for p in project.way(piece) + [piece] for i, *_ in p.pointers}
@@ -270,18 +356,18 @@ def lost(project, id):
     return ". Its old folder also said this, and here nothing says it now. Is it still needed? Then add it: " + ", ".join(f"{i}  {project.pieces[i].title}" for i in dict.fromkeys(gone)) if gone else ""
 
 
-def last_files(project):
-    """The locations of all files in the last version."""
+def last_files(project, number=None):
+    """The locations of all files in the last version, or in another one."""
     try:
-        with open(os.path.join(project.root, SAVES, f"Version-{last(project)[0]:03}.txt"), encoding="utf-8") as f:
+        with open(os.path.join(project.root, SAVES, f"Version-{number or last(project)[0]:03}.txt"), encoding="utf-8") as f:
             return {l.split("\t", 1)[1] for l in f.read().split("\n") if "\t" in l}
     except (OSError, ValueError, TypeError):
         return set()
 
 
-def old_loads(project):
-    """After a move: files of the app that still ask for the old location. Tests do not always see that."""
-    was, out = last_files(project), []
+def old_loads(project, ever=False):
+    """After a move: files of the app that still ask for the old location. Tests do not always see that. Or for a location from any version before."""
+    was, out = set().union(*(last_files(project, n) for n in range(1, last(project)[0] + 1))) if ever else last_files(project), []
     for path in [p for p in project.files if p.startswith("Code/") and p.endswith((".html", ".js", ".mjs", ".css", ".ts", ".jsx", ".tsx"))] if was else []:
         for name in dict.fromkeys(re.findall(r"""["'(`]\s*((?:\./|\.\./)*[\w@/.-]+\.\w{1,5})\s*["')`?#]""", project._text(path) or "")):
             place = os.path.normpath(os.path.join(os.path.dirname(path), name)).replace(os.sep, "/")
@@ -323,23 +409,42 @@ def names_in(project, words):
     return out
 
 
-def asked(text):
+def asked(project, text):
     """A plan without how far it is, and without when it comes."""
-    return re.sub(r"\s+", " ", re.sub(r"(?m)(?:Busy since|Not seen yet:|Seen:|^When:).*$", "", POINTER.sub(r"\1", text.split("\n", 1)[-1]))).strip()
+    return re.sub(r"\s+", " ", re.sub(r"(?m)(?:Busy since|Not seen yet:|Seen:|^When:|^Built already:).*$", "", bare(project, text))).strip()
+
+
+def dropped(project, old, new):
+    """The sentences that were agreed, and that aren't there anymore, or say something else now. What only came in isn't one, and what was still open or built already neither."""
+    words = lambda text: re.sub(r"\W+", " ", text).strip().lower()
+    def keep(text):
+        text = re.sub(r"(?m)(?:Busy since|Not seen yet:|Seen:|^When:|^Ended:|^Built already:).*$", "", bare(project, text))
+        text = re.sub(r"(?ims)^\W*what is (?:still )?open\b.*?(?=^[#* ]*[A-Z][^\n]{0,60}:\W*$|\Z)", "", text)
+        return re.sub(r"(?<=[^\s:])[ ]*\n[ ]*(?=\w)(?!\d+[.)] |\w+:)", " ", text)      # a sentence can go on in the next line
+    there = f" {words(re.sub(r'(?m)^[ ]*[0-9]+[.)] ', '', keep(new)))} "
+    said = [s.strip() for l in keep(old).split("\n") for s in re.split(r"(?<=[.!?]) +(?=[A-Z\"*])", re.sub(r"^\W*(?:\d+[.)] )?\s*", "", l))]
+    return [s for s in said if words(s) and f" {words(s)} " not in there]
 
 
 def decided(project, changed):
     """What was decided before and is different now. The owner does not have to say yes again, but has to hear it."""
     then = last(project)[2]
     ids = [(id, what) for id, what, *_ in changed if (re.match(r"Rule-|Doc-001$", id) or id in project.pieces and project.protected(project.pieces[id])) and what in ("changed", "gone", "archived", "changed and moved")]
+    more = {}
     for id, what, *_ in changed:
-        piece = project.pieces.get(id)
-        if piece and piece.kind == "Plan" and what.startswith("changed") and id in then and then[id][4]:      # only what was agreed. How far it is, may always change
-            old = json.loads(then[id][4])
-            was = re.search(rf"(?m)^{APPROVED}:[ ]*(.*)$", old)
-            if was and said_yes(was.group(1)) and asked(old) != asked(piece.text.strip()):
-                ids.append((id, what))
-    return [f"  {i}  {project.pieces[i].title if i in project.pieces else then[i][3]}: {what}" for i, what in dict(ids).items() if i not in project.pieces or i not in then or not then[i][4] or project.pieces[i].archived or plain(json.loads(then[i][4])) != plain(project.pieces[i].text.strip())]
+        old, piece = json.loads(then[id][4]) if id in then and then[id][4] else "", project.pieces.get(id)
+        yes = re.search(rf"(?m)^{APPROVED}:[ ]*(.*)$", old)
+        if id.startswith("Flow-") and old and re.search(rf"(?m)^{APPROVED}:[ ]*yes\b", old) and (not piece or piece.archived or plain(project, old) != plain(project, piece.text.strip())):
+            ids.append((id, what))
+            more[id] = ". It holds a lasting yes of the owner" + ("" if piece and not piece.archived else ", and that is over now")
+        if not re.match("Plan-|Idea-|History-", id) or then.get(id, ("", ""))[1].startswith("Archive/") or not yes or not said_yes(yes.group(1)):
+            continue      # nobody agreed to it, or it was over already
+        less, when = dropped(project, old, piece.text) if piece else [], lambda text: (re.search(r"(?mi)^When:[ ]*(now|next|later)", text) or ["", "later"])[1].lower()
+        ended = piece and piece.archived and (re.findall(r"(?m)^Ended: \S+ (.*)$", piece.text) or [""])[-1]
+        if not piece or less or ended is not None and ended is not False and not re.match(r"(?i)built\b", ended) or when(old) != "later" and when(piece.text) == "later":
+            ids.append((id, what))
+            more[id] = (f". It ended: {ended}" if ended and not re.match(r"(?i)built\b", ended) else "") + (". It comes later now" if piece and not piece.archived and when(old) != "later" and when(piece.text) == "later" else "") + (". Not in it anymore: " + "; ".join(f'"{l}"' for l in less[:2]) + (f", and {len(less) - 2} more" if len(less) > 2 else "") if less else "")
+    return [f"  {i}  {project.pieces[i].title if i in project.pieces else then[i][3]}: {what}{more.get(i, '')}" for i, what in dict(ids).items() if i in more or i not in project.pieces or i not in then or not then[i][4] or project.pieces[i].archived or plain(project, json.loads(then[i][4])) != plain(project, project.pieces[i].text.strip())]
 
 
 def their_words(project, line):
@@ -357,7 +462,7 @@ def should_know(project, days=7):
         head = re.match(r"# Version \d+, (\d{4}-\d\d-\d\d)[^\n]*\n\n" + KNOW + r"\n((?:  .*\n)+)", text)
         day = datetime.date.fromisoformat(head.group(1)) if head else None
         for line in head.group(2).rstrip("\n").split("\n") if head and (today - day).days <= days else []:
-            out.setdefault(re.search(ID, line)[0], f"{day.day} {day:%B}: {line.strip()}")
+            out.setdefault(line.strip(), f"{day.day} {day:%B}: {line.strip()}")
     return list(out.values())
 
 
@@ -392,6 +497,19 @@ def counted_on(project):
 def guarded(project):
     """What only the owner may change, and changed without their yes."""
     said, known = agreed_now(project), lambda p: any("Protected:" in (before_text(project, f) or "Protected:") for f in [project.page(p).path if p.kind != "Folder" else page_of(p.path)] + [page_of(w.path) for w in project.way(p) if "Protected:" in w.text])      # a protection that is new now doesn't count yet
+    before = last(project)[2]
+    for id, what, _, title, _ in differences(project):      # what was protected stays protected, also in another file
+        piece, place = project.pieces.get(id), before.get(id, ("", ""))[1]
+        if not place or place.startswith("Archive/") or not re.match(rf"{ID}$", id) or piece and (piece.archived or project.protected(piece)):
+            continue
+        parts = place.split("/")
+        pages = [page_of(place) if id.startswith("Folder-") else place] + [page_of("/".join(parts[:n])) for n in range(len(parts))]
+        why = next((m.group(1) for m in (re.search(r"(?m)^\W*Protected:[ ]*(\S.*?)\W*$", before_text(project, f) or "") for f in pages) if m), "")
+        old = project.find(place)
+        around = {id} | {p.id for q in (piece, old) if q for p in project.way(q) + [q, project.page(q)]}
+        moved = piece and piece.path != place and not id.startswith("Folder-")      # a yes for moving it isn't a yes for taking the protection away
+        if why and (moved or not around & set(said)):
+            return f"{id}  {title} was protected: {why}\n" + ("Now nothing says that. Did it move? Then write \"Protected:\" there too." if piece else "Now it is gone.") + ("" if moved else "\nDid the owner agree to it? Then write that in a new history that points to it, with:  Approved: yes, <date>: \"<their words>\". If not, put it back.")
     for id, what, _, title, _ in differences(project):
         piece = project.pieces.get(id)
         around = {id} | ({w.id for w in project.way(piece)} | {project.page(piece).id} if piece else set())
@@ -403,10 +521,10 @@ def guarded(project):
 def why_not_stable(project):
     """What is wrong with this version. A stable one works, and its machinery is right. What nobody checked yet is no reason: you can see it."""
     from tool_check import problems
-    from tool_test import command, passed
+    from tool_test import command, passed, wrong_at
     out = problems(project)[0]
     if command(project) and any(f.startswith("Code/") and not f.endswith(".md") for f in project.files) and not passed(project):
-        out.append("the tests didn't all pass for the code as it is now. Run: test")
+        out.append(f"the tests went wrong for exactly this code, at: {', '.join(wrong_at(project))}. Look why, and run them again there" if wrong_at(project) else "the tests didn't all pass for the code as it is now. Run: test")
     return out
 
 
@@ -576,7 +694,14 @@ def write_lists(project):
     docs = [p for p in open_ if p.kind == "Doc" and p.path.startswith("Docs/How-it-works/")]
     out[CONTENTS] = "# All parts: what there is, in one list\n\n" + note.format("docs") + "\n" + ("\n".join(row(p, first_words(p)) for p in docs) or "Nothing yet.") + "\n"
     for path, text in out.items():
-        if project._text(path) != text:
+        have = project._text(path)
+        if have != text:
+            known = set(((before_text(project, path) or "") + "\n" + text + "\n" + note).split("\n"))
+            typed = [l.strip() for l in (have or "").split("\n") if l.strip() and l not in known] if last(project)[0] and before_text(project, path) else []
+            if typed:
+                print(f"Somebody wrote this in {path} by hand, and that list is made again at every save. Is it a wish? Then put it in a plan, an idea or a doc:\n" + "\n".join("  " + l for l in typed[:10]))
+            elif last(project)[0] and before_text(project, path) and have is not None and have.strip() != before_text(project, path).strip():
+                print(f"Somebody changed {path} by hand: another order, or a line that is gone. That list is made again at every save. Is it a wish? Then change it where the list comes from: the plans, or the docs.")
             write(project.root, path, text)
 
 
@@ -609,6 +734,7 @@ def save(root):
         return 1 if wrong else 0
     number, here = number + 1, now(project)
     different = [their_words(project, t) for t in decided(project, changed)] if before else []
+    once = [f"What others count on changed: {p.id}  {p.title}. These use it: " + ", ".join(users) for p, users in counted_on(project)] + ["The vision changed. Does every agreed plan still fit? See: find plans"] * any(t.startswith("THE VISION") for t, _ in look_once(project)) if before else []
     told = [t for t in different if not t.startswith("  Rule-")]      # the rules are told under what counts
     agreed = counts_now(project, before)
     if before:
@@ -638,6 +764,8 @@ def save(root):
     left = doubts(Project(root))
     if left:
         print(f"\nNobody checked yet: {', '.join(f'{i}  {project.pieces[i].title}' for i in list(left)[:5])}{f', and {len(left) - 5} more' if len(left) > 5 else ''}. See: follow")
+    if once:
+        print("\n" + "\n".join(once))
     if told:
         print("\nThe owner agreed to these before, and they are different now. Tell them what changed, in a sentence:\n" + "\n".join(told))
     ids = {id for id, *_ in changed} or set(here)
@@ -648,29 +776,33 @@ def save(root):
     return 1 if wrong else 0
 
 
-LOOK_AT = lambda id: re.match("Doc|Rule|Lesson|File|Folder", id)      # what somebody compares with the real thing
+LOOK_AT = lambda id: re.match("Doc|Rule|Lesson|Skill|Flow|File|Folder", id)      # what somebody compares with the real thing
 
 
 def right(project, id, words):
     """Somebody looked at it, and it is still right. Their words are kept."""
     old, code, piece = doubts(project), meaning(project), project.pieces.get(id)
-    if not piece or len(words.split()) < 2:      # one word is no look
+    if not piece and id != LIKES or len(words.split()) < 2:      # one word is no look
         print('Say what you checked, and what you saw, like: right <ID> "..."\nNobody checked yet: ' + (", ".join(old) or "nothing"))
         return 1
-    if re.match(r"(?i)(only|just)\b", words) and id not in old:
-        if id not in code:
-            print("That is only for a rule, a lesson, a doc or code that you changed.")
+    if re.fullmatch(r"(?i)(?:only|just) (?:in )?(?:other|different) words\W*", words):      # only exactly this, because it takes away all that is linked to the change
+        saved = [p for p, whys in old.items() for w, v, new in whys if w == id and not new and v == last(project)[0]]      # it was changed and saved already
+        if id not in what_changed(project) and not saved:
+            print("That is only for something that you changed.")
             return 1
-        write(project.root, LIST, f"Same\t{id}\t{code[id]}\t{words}\n", "a")
+        write(project.root, LIST, f"Same\t{id}\t{code[id]}\t{words}\n" if id in what_changed(project) else "".join(f"True\t{p}\t{id}\t{code.get(id, '-')}\n" for p in saved), "a")
         print(f"Good. What is linked to {id} is still right, because it means the same.")
         return 0
-    if id in old:
-        write(project.root, LIST, "".join(f"True\t{id}\t{w}\t{code.get(w, '-')}\n" for w in {old[id][0]} | {c for c in code if id in follow_back(project, c)}), "a")
-        if old[id][0] == id:      # from here on, this is what was in the folder
-            write(project.root, LIST, f"In\t{id}\t{'|'.join(holding(project).get(id, []))}\n", "a")
+    if not piece:
+        print(f"{LIKES} itself is asked nowhere, only what goes by it. See: follow")
+        return 1
+    whys = [w for w, *_ in answered(old.get(id, []))]
+    write(project.root, LIST, "".join(f"True\t{id}\t{w}\t{code.get(w, '-')}\n" for w in whys), "a") if whys else None
+    if id in whys:      # from here on, this is what was in the folder
+        write(project.root, LIST, f"In\t{id}\t{'|'.join(holding(project).get(id, []))}\n", "a")
     write(project.root, SEEN, f"{id}\t{datetime.date.today().isoformat()}\t{words}\n", "a")
     left = doubts(Project(project.root))
-    print(f"Good, {id}  {piece.title} is noted. " + (f"Nobody checked yet: {', '.join(left)}" if left else "Everything that is linked to a change was checked."))
+    print(f"Good, {id}  {piece.title} is noted{', for: ' + ', '.join(whys) if whys else ''}. " + (f"Nobody checked yet: {', '.join(left)}" if left else "Everything that is linked to a change was checked."))
     return 0
 
 
@@ -693,6 +825,10 @@ def run(root, words):
     if words[0] == "save":
         return save(root)
     if words[0] == "right":
+        from tool_new import number as give_numbers
+        if any(b"-new  " in project.bytes(f) for f in project.files if f.startswith(("Code/", "Docs/", "Tools/"))):      # without a number, a new block still counts as a part of the one above it. Then the answer would be for something else
+            give_numbers(root)
+            project = Project(root)
         return right(project, words[1] if len(words) > 1 else "", " ".join(" ".join(words[2:]).split()))
     if words[1:] == ["all"]:
         return oldest(project)
@@ -702,9 +838,14 @@ def run(root, words):
     if not last(project)[2]:
         print("Nothing was saved yet, so there is nothing to compare with. First: save")
         return 1
-    ours, theirs, shut = [], [], []
+    ours, theirs, shut, heard = [], [], [], set()
     for id, what, linked, title, place in differences(project):
-        row = f"  {id}  {title}\n      {what}" + (f". Linked to: {', '.join(linked[:12])}" + (f", and {len(linked) - 12} more: follow {id}" if len(linked) > 12 else "") if linked else lost(project, id) if what == "moved" else "" if what == "new" else ". Nothing is linked to it")
+        left = lost(project, id) if "moved" in what else ""
+        left, heard = "" if left in heard else left, heard | {left}      # several blocks can leave the same behind
+        if what == "gone" and place.startswith(("Code/", "Tools/")):      # nothing else leads there now
+            about = [i for i in dict.fromkeys(last(project)[2][id][2].split()) if i in project.pieces and re.match("Rule|Lesson" + "|File|Block" * place.startswith("Tools/"), i)]
+            left = ". It was about: " + ", ".join(f"{i}  {project.pieces[i].title}" for i in about) if about else ""
+        row = f"  {id}  {title}: {what}" + (left if left or "moved" in what else "" if linked or what == "new" or id == LIKES else ". Nothing is linked to it")
         why = project.protected(project.pieces[id]) if id in project.pieces and what != "moved" else None
         if why:
             yes = next((agreed_now(project)[i] for i in [id] + [w.id for w in project.way(project.pieces[id])] if i in agreed_now(project)), None)
@@ -719,6 +860,13 @@ def run(root, words):
     old = doubts(project)
     if old:
         print("CHECK THESE, because something that they are linked to changed\n" + show_doubts(project, old) + "\n")
+    from tool_follow import tests_of
+    from tool_test import command
+    again = [i for i in dict.fromkeys(project.page(project.pieces[i]).id if i.startswith("Block-") else i for i in what_changed(project) if i in project.pieces) if tests_of(project, [i])] if command(project) else []
+    if again:
+        print(f"ITS TESTS\n  test {' '.join(again[:12])}\n")
+    for title, rows in look_once(project):
+        print(title + "\n" + "\n".join(rows) + "\n")
     for p, users in counted_on(project):
         print(f"WHAT OTHERS COUNT ON CHANGED: {p.id}  {p.title}. These use it:\n" + "\n".join(f"  {u}  {project.pieces[u].title}" for u in users) + "\n")
     asks = old_loads(project)

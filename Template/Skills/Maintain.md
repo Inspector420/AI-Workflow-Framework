@@ -4,11 +4,11 @@
 
 ## While you work
 
-When the step works, run `follow`. Repair the pointers that lead nowhere. Then look at each thing it shows. If it isn't right anymore, correct it. If it is, say `right`, and what you saw.
+When the step works, run `follow`. Repair the pointers that lead nowhere. Then look at each thing it shows, for every reason that stands behind it. If it isn't right anymore, correct it. If it is, say `right`, and what you saw.
 
 Does the title still say what it is? When something came into a folder or left it, `follow` asks that. For a file, you ask it yourself.
 
-Search once for the old name. What depends on your change without a pointer gets one now.
+Search once for the old name, number or word. What depends on your change without a pointer gets one now.
 
 It takes a moment, because you know what you changed. What is too big for now stays in the list of what nobody checked yet.
 

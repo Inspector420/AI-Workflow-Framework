@@ -1,7 +1,7 @@
 # Now: where the project is. What is half done, what waits for the owner, what comes next, and what is wrong.
-import os
+import os, re
 from read_project import Project, approval, busy_with, is_empty, is_idea, steps
-from tool_save import differences, doubts, last, should_know, versions
+from tool_save import differences, doubts, far, last, should_know, versions
 from tool_stamp import stamp
 from tool_weight import heavy
 
@@ -24,8 +24,10 @@ def parts(project):
     plans = [p for p in project.pieces.values() if p.kind == "Plan" and not p.archived]
     issues = [p for p in project.pieces.values() if p.kind == "Issue" and not p.archived]      # a big issue can have steps too, just like a plan
     busy = [(p, n, what, words) for p in plans + issues for n, what, words in busy_with(p)]
-    out = [("Half done", [f"{p.id}  {p.title}{f', step {n}: {what}' if n else ''}. Busy since {w}" for p, n, what, w in busy] or ["nothing"])]
     changed = [f"{i}  {title}: {what}" for i, what, _, title, _ in differences(project)] if number else []
+    silent = [i for i, what, *_ in differences(project) if not (re.match("Plan-|Issue-|Idea-", i) and what in ("new", "archived"))] if number else []      # a new idea or issue says itself what it is
+    unknown = ["not known. Something changed and isn't saved, and nobody wrote why. Wasn't it you? See what it does first, and put nothing back"] if silent else ["nothing"]
+    out = [("Half done", [f"{p.id}  {p.title}{f', step {n}: {what}' if n else ''}. Busy since {w}" for p, n, what, w in busy] + (unknown if silent and not busy else []) + [f"{i}  {project.pieces[i].title}: {far(project.pieces[i])}, and it says that it comes later" for i in project.roadmap()["Later"] if i not in [b[0].id for b in busy] and any(s[2] in ("seen", "not seen yet") for s in steps(project.pieces[i]))] or unknown)]
     out += [("Changed, not saved", changed)] if changed else []
     out.append(("Waits for the owner", waiting(project) or ["nothing"]))
     know = should_know(project)
@@ -54,6 +56,7 @@ def saved(project):
     """Which version this is."""
     number, time = last(project)[:2]
     state = versions(project)[-1][2] if versions(project) else ""
+    state += " (save says why)" if state == "not stable" else ""
     return (f"Version {number} of this project, {state}, saved {time}" if number else "Nothing was saved yet") + f". Framework {stamp(project)[0]}."
 
 

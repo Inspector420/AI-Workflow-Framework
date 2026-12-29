@@ -71,7 +71,7 @@ def steps(plan):
 
 def is_idea(plan):
     """An idea and a plan are the same thing, before and after the yes of the owner. Until then it stands in Ideas."""
-    return plan.kind == "Idea" or plan.kind == "Plan" and plan.path.startswith("Docs/Ideas/") and bool(approval(plan))
+    return plan.kind == "Plan" and (plan.path.startswith("Docs/Ideas/") or plan.id.startswith("Idea-")) and bool(approval(plan))
 
 
 def busy_with(piece):
@@ -168,7 +168,7 @@ def line_of(piece, name):
 class Piece:
     def __init__(self, id, title, path, line, text):
         self.id, self.title, self.path, self.line, self.text = id, title, path, line, text
-        self.kind = re.sub(r"-\d+$", "", id)
+        self.kind = re.sub(r"-\d+$", "", id).replace("Idea", "Plan")      # older projects gave an idea its own kind of ID. It is the same thing
         self.archived = path.startswith("Archive/") and self.kind != "Folder"
         self.pointers = []      # (id, title or None, line, file)
 
@@ -197,6 +197,8 @@ class Project:
             self.folders += [p for p in (place + f for f in folders) if not any(x == DOWNLOADS or x.startswith(".") for x in p.split("/"))]
         for path in self.files:
             self._read(path)
+        if "Folder-001" in self.pieces:      # every session reads the preferences at the start, just like the front. So what they point to is checked in the same way
+            self._point(self.pieces["Folder-001"], self.likes.split("\n"), 1, LIKES)
         self.nameless = [p for p in self.nameless if not self.goes_online(p) or os.path.basename(p) == ABOUT]
         for path in self.nameless[:]:      # a picture cannot hold a header, so its folder names it
             folder, name = os.path.split(path)
@@ -408,11 +410,11 @@ class Project:
     def met(self, piece, users=None):
         """Where somebody meets a rule, lesson, skill or flow without looking for it, the widest location first: [words]. Plans, ideas, issues, history and tests don't count."""
         users = self.used_by.get(piece.id, []) if users is None else users
-        from_ = [p for p in (self.pieces[i] for i in dict.fromkeys(users) if i in self.pieces) if not p.archived and not (self.is_test(p) and "test" in p.path.lower())]
+        from_ = [p for p in (self.pieces[i] for i in dict.fromkeys(users) if i in self.pieces) if not p.archived and not (self.is_test(p) and "test" in p.path.lower()) and not (p.path == "" and {x[3] for x in p.pointers if x[0] == piece.id} == {LIKES})]
         spots = sorted((p for p in from_ if p.kind in ("Folder", "File", "Block")), key=lambda p: (p.path.count("/") if p.path else -1, p.kind == "Block", p.path))
         spots = [p for n, p in enumerate(spots) if not any(self.holds(q, p) for q in spots[:n])]      # what counts for a folder counts for everything in it
         def when(p):
-            words = [self.when(x) for x in p.pointers if x[0] == piece.id]
+            words = [self.when(x) for x in p.pointers if x[0] == piece.id and x[3] != LIKES]      # the front says when, and the preferences only name it
             return f" ({words[0]})" if words and all(words) else ""
         if piece.kind in ("Skill", "Flow"):
             out = [("the front of the project, by every session" if not p.path else p.path if p.kind == "Folder" else f"{p.title}, in {p.path}") + when(p) for p in spots]
