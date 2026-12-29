@@ -81,7 +81,7 @@ def map_for_owner(root, project):
             make(root)
         except OSError:
             note = " (It could not be made again, so it can be older than the project.)"
-    print(f"\nThe map: {path}{note}\nGive it to the owner in your first answer, and only there, with these lines. Do the preferences of the project say that they want the map only when they ask? Then leave both out, and give them once to somebody new.\n{SAY}")
+    print(f"\nThe map: {path}{note}\nSend the file itself to the owner in your first answer, and only there, with these lines. Only if you can't send files, say where it is. Do the preferences of the project say that they want the map only when they ask? Then leave both out, and give them once to somebody new.\n{SAY}")
 
 
 def run(root, words):
