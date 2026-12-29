@@ -331,7 +331,7 @@ def asked(text):
 def decided(project, changed):
     """What was decided before and is different now. The owner does not have to say yes again, but has to hear it."""
     then = last(project)[2]
-    ids = [(id, what) for id, what, *_ in changed if re.match(r"Rule-|Doc-001$", id) and what in ("changed", "gone", "archived", "changed and moved")]
+    ids = [(id, what) for id, what, *_ in changed if (re.match(r"Rule-|Doc-001$", id) or id in project.pieces and project.protected(project.pieces[id])) and what in ("changed", "gone", "archived", "changed and moved")]
     for id, what, *_ in changed:
         piece = project.pieces.get(id)
         if piece and piece.kind == "Plan" and what.startswith("changed") and id in then and then[id][4]:      # only what was agreed. How far it is, may always change
@@ -339,7 +339,26 @@ def decided(project, changed):
             was = re.search(rf"(?m)^{APPROVED}:[ ]*(.*)$", old)
             if was and said_yes(was.group(1)) and asked(old) != asked(piece.text.strip()):
                 ids.append((id, what))
-    return [f"  {i}  {project.pieces[i].title if i in project.pieces else then[i][3]}: {what}" for i, what in ids if i not in project.pieces or i not in then or not then[i][4] or project.pieces[i].archived or plain(json.loads(then[i][4])) != plain(project.pieces[i].text.strip())]
+    return [f"  {i}  {project.pieces[i].title if i in project.pieces else then[i][3]}: {what}" for i, what in dict(ids).items() if i not in project.pieces or i not in then or not then[i][4] or project.pieces[i].archived or plain(json.loads(then[i][4])) != plain(project.pieces[i].text.strip())]
+
+
+def their_words(project, line):
+    """The yes that stands beside a change of something protected, so the owner sees if it was really theirs."""
+    id, said = (re.search(ID, line) or [""])[0], agreed_now(project)
+    piece = project.pieces.get(id)
+    page = next((said[i] for i in [id] + ([project.page(piece).id] + [w.id for w in project.way(piece)] if piece else []) if i in said), "")
+    return line + (f". The yes beside it: {line_of(project.pieces[page], APPROVED)}" if page else "")
+
+
+def should_know(project, days=7):
+    """What was decided before and changed in the last week, the newest first: [lines]. One session can forget to tell it, and then the next one still can. What is new is not here, because those are the owner's own words."""
+    out, today = {}, datetime.date.today()
+    for _, text in sorted(project.changes().items(), reverse=True):
+        head = re.match(r"# Version \d+, (\d{4}-\d\d-\d\d)[^\n]*\n\n" + KNOW + r"\n((?:  .*\n)+)", text)
+        day = datetime.date.fromisoformat(head.group(1)) if head else None
+        for line in head.group(2).rstrip("\n").split("\n") if head and (today - day).days <= days else []:
+            out.setdefault(re.search(ID, line)[0], f"{day.day} {day:%B}: {line.strip()}")
+    return list(out.values())
 
 
 def agreed_now(project):
@@ -391,6 +410,7 @@ def why_not_stable(project):
     return out
 
 
+KNOW = "The owner should know:"
 SAVES = ".saves"      # every version as a whole, also the thing itself. A file that did not change is kept only once
 
 
@@ -588,7 +608,9 @@ def save(root):
         tell()
         return 1 if wrong else 0
     number, here = number + 1, now(project)
-    told = [t for t in decided(project, changed) if not t.startswith("  Rule-")] if before else []      # the rules are told under what counts
+    different = [their_words(project, t) for t in decided(project, changed)] if before else []
+    told = [t for t in different if not t.startswith("  Rule-")]      # the rules are told under what counts
+    agreed = counts_now(project, before)
     if before:
         lines = []
         for id, what, _, title, _ in changed:
@@ -600,8 +622,7 @@ def save(root):
                 lines.append(f"    pointed to: {was[2] or 'nothing'}")
             if was and was[4] and what not in ("moved", "archived"):
                 lines += ["    " + l for l in json.loads(was[4]).split("\n")]
-        write(root, f"{SAVES}/Changes-{number:03}.md", f"# Version {number}, {time}: what changed, and how it was before\n\n```\n" + "\n".join(lines).replace("```", "...") + "\n```\n")
-    agreed = counts_now(project, before)
+        write(root, f"{SAVES}/Changes-{number:03}.md", f"# Version {number}, {time}: what changed, and how it was before\n\n" + (KNOW + "\n" + "\n".join(different) + "\n\n" if different else "") + "```\n" + "\n".join(lines).replace("```", "...") + "\n```\n")
     text, today = snapshot(project, number, time), time[:10]
     keep_all(root, number)      # first the files, and at the very end the list that says that they are kept. So a save that is cut off is done again
     write(root, SEEN, "".join(f"{id}\t{today}\twritten\n" for id, what, *_ in (changed or [(i, "new") for i in here]) if what in ("new", "changed", "changed and moved") and LOOK_AT(id)), "a")
@@ -617,11 +638,13 @@ def save(root):
     left = doubts(Project(root))
     if left:
         print(f"\nNobody checked yet: {', '.join(f'{i}  {project.pieces[i].title}' for i in list(left)[:5])}{f', and {len(left) - 5} more' if len(left) > 5 else ''}. See: follow")
-    look = shorter(problems(project)[1])
-    if look:
-        print("\nTo look at, when you are there:\n" + "\n".join("  " + r for r in look[:6]) + (f"\n  and {len(look) - 6} more. See: check" if len(look) > 6 else ""))
     if told:
         print("\nThe owner agreed to these before, and they are different now. Tell them what changed, in a sentence:\n" + "\n".join(told))
+    ids = {id for id, *_ in changed} or set(here)
+    about = lambda r: (re.match(r"[A-Z][a-z]+-\d+", r) or [""])[0]      # only what changed, or what is about the whole project. The rest is in check, because nobody reads the same list twice
+    look = shorter([r for r in problems(project)[1] if about(r) in ids or not about(r) and not r.startswith("In ")])
+    if look:
+        print("\nTo look at:\n" + "\n".join("  " + r for r in look[:6]) + (f"\n  and {len(look) - 6} more. See: check" if len(look) > 6 else ""))
     return 1 if wrong else 0
 
 
@@ -632,7 +655,7 @@ def right(project, id, words):
     """Somebody looked at it, and it is still right. Their words are kept."""
     old, code, piece = doubts(project), meaning(project), project.pieces.get(id)
     if not piece or len(words.split()) < 2:      # one word is no look
-        print('Say what you checked, and what you saw, like: right Doc-015 "paid with a test card, and it goes as the doc says"\nNobody checked yet: ' + (", ".join(old) or "nothing"))
+        print('Say what you checked, and what you saw, like: right <ID> "..."\nNobody checked yet: ' + (", ".join(old) or "nothing"))
         return 1
     if re.match(r"(?i)(only|just)\b", words) and id not in old:
         if id not in code:
@@ -647,7 +670,7 @@ def right(project, id, words):
             write(project.root, LIST, f"In\t{id}\t{'|'.join(holding(project).get(id, []))}\n", "a")
     write(project.root, SEEN, f"{id}\t{datetime.date.today().isoformat()}\t{words}\n", "a")
     left = doubts(Project(project.root))
-    print("Good. " + (f"Nobody checked yet: {', '.join(left)}" if left else "Everything that is linked to a change was checked."))
+    print(f"Good, {id}  {piece.title} is noted. " + (f"Nobody checked yet: {', '.join(left)}" if left else "Everything that is linked to a change was checked."))
     return 0
 
 

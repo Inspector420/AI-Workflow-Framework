@@ -108,7 +108,7 @@ def problems(project):
                 know += [f"{DOOR} doesn't say: {a}. What counts everywhere stands there, and none is also an answer" for a in ASKED if project.section(p, a) is None]
         ended, agreed = line_of(p, "Ended"), line_of(p, APPROVED)
         if ended is not None:
-            fix.append(f"{name} says that it ended, and it isn't in Archive. Use: end")
+            fix.append(f"{name} says that it ended, and it isn't in Archive. Is it over? Use: end. Is it open again? Then take out its line \"Ended:\"")
         old = json.loads(before[p.id][4]) if p.id in before and before[p.id][4] else ""
         if p.kind == "Plan" and old and not approval(p) and f": {agreed}" in re.sub(r":\s+", ": ", old) and asked(old) != asked(p.text.strip()):
             know.append(f"{name} changed after the owner said yes. Is it still what they want? Tell them what changed")

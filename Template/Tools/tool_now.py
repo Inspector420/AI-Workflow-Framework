@@ -1,7 +1,7 @@
 # Now: where the project is. What is half done, what waits for the owner, what comes next, and what is wrong.
 import os
 from read_project import Project, approval, busy_with, is_empty, is_idea, steps
-from tool_save import differences, doubts, last, versions
+from tool_save import differences, doubts, last, should_know, versions
 from tool_stamp import stamp
 from tool_weight import heavy
 
@@ -28,6 +28,8 @@ def parts(project):
     changed = [f"{i}  {title}: {what}" for i, what, _, title, _ in differences(project)] if number else []
     out += [("Changed, not saved", changed)] if changed else []
     out.append(("Waits for the owner", waiting(project) or ["nothing"]))
+    know = should_know(project)
+    out += [("Owner should know", know)] if know else []
     road, rows = project.roadmap(), []
     for i in [i for i in road["Now"] + road["Next"] if i not in [p.id for p, n, *_ in busy if not n]]:
         p, todo = project.pieces[i], next(((n, what) for n, what, state, _ in steps(project.pieces[i]) if state == "open" and what), None)
@@ -36,10 +38,11 @@ def parts(project):
         elif not [s for s in steps(p) if s[2] in ("busy", "not seen yet")]:
             rows.append(f"{i}  {p.title}" + (". Every step was seen working, so look once more and end it" if steps(p) else ""))
     ideas = [p for p in plans if is_idea(p)]
-    later = [f"{i}  {project.pieces[i].title}" for i in road["Later"]]
+    later = [f"{i}  {project.pieces[i].title}" for i in road["Later"] if project.pieces[i].kind == "Plan"]      # an issue with a number is only in order, nobody agreed to it
     none = ["nothing, until the owner answers"] if waiting(project) else ["nothing now"] if later else ["nothing is agreed" + (f". There {'are' if len(ideas) > 1 else 'is'} {len(ideas)} idea{'s' * (len(ideas) > 1)}: find ideas" if ideas else "")]
     out.append(("Comes next", rows or none + (["Agreed for later: " + ", ".join(later[:3]) + (f", and {len(later) - 3} more" if len(later) > 3 else "")] if later else [])))
-    wrong = [p for p in issues if p.id not in road["Now"] + road["Next"] + [b[0].id for b in busy]]
+    turn = {i: n for n, i in enumerate(road["Later"])}      # who says when it comes, stands above the others
+    wrong = sorted((p for p in issues if p.id not in road["Now"] + road["Next"] + [b[0].id for b in busy]), key=lambda p: turn.get(p.id, len(turn)))
     out += [("Wrong, or not known", [f"{p.id}  {p.title}" for p in wrong])] if wrong else []
     old = doubts(project) if number else {}
     out += [("Not checked yet", [f"{i}  {project.pieces[i].title}" for i in old])] if old else []
@@ -91,6 +94,8 @@ def run(root, words):
     for title, rows in parts(project):
         for n, row in enumerate(rows[:5] + ([f"and {len(rows) - 5} more"] if len(rows) > 5 else [])):
             print((title if n == 0 else "").ljust(WIDE) + row)
+    if should_know(project):
+        print("\nThe owner should know what changed there in the last week. Can't you see that they do? Tell them in a sentence, also the yes that stands beside it.")
     print("\n" + saved(project) + (" What to check: follow" if last(project)[0] and doubts(project) else ""))
     map_for_owner(root, project)
     return 0

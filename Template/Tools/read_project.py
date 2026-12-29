@@ -39,7 +39,7 @@ POINTER = re.compile(rf"(?<![\w-])({ID})(?![\w-])(?:  +(\S.*?)(?=  |\s*\((?:if|i
 def said_yes(words):
     """Is this a yes? It begins with yes, and a date may stand before it. A date alone is none, because "27 December: no" has one too."""
     day = r"(?:mon|tues?|wed(?:nes)?|thurs?|fri|sat(?:ur)?|sun)(?:day)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d+(?:st|nd|rd|th)?|on|at|utc"
-    return bool(re.match(rf"(?i)(?:\W|\d+t(?=\d)|(?:{day})(?![a-z]))*yes\b(?!\s*(?:\?|or no\b))", words or ""))
+    return bool(re.match(rf"(?i)(?:\W|\d+t(?=\d)|(?:{day})(?![a-z]))*yes\b(?!\s*(?:\?|or no\b))", words or "")) and not re.search(r"<date>|<their words>|<name>", words)      # copied, and not filled in
 
 
 def approval(plan):

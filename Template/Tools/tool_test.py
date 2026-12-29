@@ -105,7 +105,7 @@ def start(root, line, files=(), minutes=MINUTES):
 def run(root, words):
     project = Project(root)
     line, ready, limit = command(project), command(project, READY), min(max(project.prefer("how long tests may take|minutes for the tests", MINUTES), 1), 120)
-    help = f"\nIs this the first time here? Then first: {ready}" if ready else ""
+    help = f"\nIs this the first time in this copy? Then first, in the folder Project: {ready}" if ready else ""
     if words == ["seal"]:
         print(project.seal())
         return 0
@@ -138,11 +138,14 @@ def run(root, words):
         save(project, "fail", WHERE, "all tests")
         print(f"WRONG. There is no test at all, so nothing can be good. A test is a file in Project/Tools or Project/Code with test or spec in its name. Is it the file that you start? Then write in it what it tests, like: Tests: Block-001  Pay with a bank")
         return 1
-    before = app_code(project)
+    before, went = app_code(project), max((r[0] for r in results(project) if r[1] == "pass" and r[3] == "all tests" and r[4].split(":")[0] == app_code(project)), default="")
     good = start(root, line, minutes=limit)
     if app_code(Project(root)) != before:
         print("\nThe code or its tools changed while the tests ran, so this result is not saved. Run them again.")
         return 1
     save(project, "pass" if good else "fail", WHERE, "all tests")
+    if went and not good:
+        print(f"\nWRONG, and saved. But the same code passed all tests on {went}. So look first at this computer, at what else changed, like the command for the tests, or at a test that only goes wrong sometimes. That is a mistake too." + help)
+        return 1
     print("\n" + ("Good: all tests. " if good else "WRONG. Repair it and run them again. Not now? Then record it as an issue. ") + "The result is saved." + ("" if good else help))
     return 0 if good else 1

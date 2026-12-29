@@ -22,7 +22,7 @@ What is wanted, what there is and what is known are kept apart, so nobody takes 
 
 **Rules, lessons and history always have their own lines where the work is made:** in `Project/README.md` for what counts everywhere, in `Docs`, and in `Code` and `Tools` with everything in them. Then you see at once if there is nothing, or if nobody looked. Other folders only get them when there is something to say.
 
-An idea that the owner agrees to becomes a plan, and keeps its ID. When it is built, a doc explains it, and the plan ends.
+When a plan is built, a doc explains it, and the plan ends.
 
 **Record what the next session would get wrong without it,** or would have to find out again. Nothing else. Do it at once, because saving can wait. Write with it when it can go, like "when a test catches this".
 
@@ -45,4 +45,4 @@ A doc says all of it in its first sentences, and never repeats the code. If only
 
 Is there something about this already? Then change that, and tell the owner what it replaces. Everything is written in one location, and the rest points to it.
 
-Every plan says itself when it comes, and how far it is. An issue that can't wait says it too: `When: now`. `save` makes the roadmap and the lists from that, so nobody has to keep them right by hand.
+Every plan says itself when it comes, and how far it is. An issue that can't wait, like when somebody can lose data or their account, says it too: `When: now`. Does the order matter? Put a number behind it, like `When: later 2`. The lowest comes first, and several can have the same. `save` makes the roadmap and the lists from that, so nobody has to keep them right by hand.
