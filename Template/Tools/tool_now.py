@@ -25,8 +25,8 @@ def parts(project):
     issues = [p for p in project.pieces.values() if p.kind == "Issue" and not p.archived]      # a big issue can have steps too, just like a plan
     busy = [(p, n, what, words) for p in plans + issues for n, what, words in busy_with(p)]
     changed = [f"{i}  {title}: {what}" for i, what, _, title, _ in differences(project)] if number else []
-    silent = [i for i, what, *_ in differences(project) if not (re.match("Plan-|Issue-|Idea-", i) and what in ("new", "archived"))] if number else []      # a new idea or issue says itself what it is
-    unknown = ["not known. Something changed and isn't saved, and nobody wrote why. Wasn't it you? See what it does first, and put nothing back"] if silent else ["nothing"]
+    silent = [i for i, what, *_ in differences(project) if not (re.match("Plan-|Issue-|Idea-", i) and what != "gone")] if number else []      # a plan, issue or idea says itself what it is, also when somebody wrote in it
+    unknown = ["not known. Something changed and isn't saved, and nobody wrote why. Wasn't it you? See what it does first, and put nothing back"] if silent else ["nothing, except what isn't saved yet"] if changed else ["nothing"]
     out = [("Half done", [f"{p.id}  {p.title}{f', step {n}: {what}' if n else ''}. Busy since {w}" for p, n, what, w in busy] + (unknown if silent and not busy else []) + [f"{i}  {project.pieces[i].title}: {far(project.pieces[i])}, and it says that it comes later" for i in project.roadmap()["Later"] if i not in [b[0].id for b in busy] and any(s[2] in ("seen", "not seen yet") for s in steps(project.pieces[i]))] or unknown)]
     out += [("Changed, not saved", changed)] if changed else []
     out.append(("Waits for the owner", waiting(project) or ["nothing"]))
