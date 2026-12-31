@@ -191,7 +191,7 @@ def doubts(project):
     same = {(r[0], r[1]) for r in rows_of(project, "Same") if len(r) > 1}      # somebody said: other words, and it means the same
     looked = {tuple(r[:3]) for r in rows_of(project, "True")}
     changed = [i for i in code if i in then and then[i] != code[i] and (i, code[i]) not in same]
-    found = {(r[0], r[1]): int(r[2]) for r in rows_of(project, "Old") if r[0] in here}
+    found = {(r[0], r[1]): int(r[2]) for r in rows_of(project, "Old") if r[0] in here and not (r[0] in project.pieces and project.pieces[r[0]].archived)}      # what has ended is over, so nobody has to look at it
     for pair in [(p, i) for i in changed for p in follow_back(project, i) + [i] * i.startswith("Folder-")]:
         found.setdefault(pair, number + 1)      # was it open already? Then it is open since then
     out = {}
@@ -519,7 +519,7 @@ def guarded(project):
 
 
 def why_not_stable(project):
-    """What is wrong with this version. A stable one works, and its machinery is right. What nobody checked yet is no reason: you can see it."""
+    """What is wrong with this version. A stable one works, and its structure is right. What nobody checked yet is no reason: you can see it."""
     from tool_check import problems
     from tool_test import command, passed, wrong_at
     out = problems(project)[0]

@@ -1,105 +1,163 @@
-# Workflow Framework
+# Workflow Framework: a project that remembers when working with AI
 
-This is a folder that your project lives in. It teaches an AI how to plan, build, improve and maintain that project with you, and how to remember what it learns. You just talk.
+This framework tries to solve one problem: a new AI chat doesn't know what was done before, or why. So your project lives in a folder that keeps this knowledge linked to the work, and gives the AI clear steps to plan, build and maintain it. Every chat reads it and adds to it. You just talk, and you don't need to program.
 
-**The AI loads only what counts.** A new chat doesn't know what the last one did, and an AI can only hold so much at once: its context. Here it loads how to work, the part it works on, and what is linked to that part. The rest stays closed. So most of its context is free for the work itself, also when your project grows.
-
-**Memory is kept apart, so code and docs stay clean.** Rules, lessons, and why something was decided have a folder of their own, each in its own small file. Code and docs only point to them.
-
-**The AI organizes and maintains that memory as you go.** It records what you decide and what it learns, links it to where it counts, corrects it when something changes, and makes it simpler over time.
-
-**What you say becomes a plan.** When you say "do it", the AI builds it step by step. After every step the project is stable. You can stop, change your mind, or go on tomorrow in a new chat.
-
-**You can make it yours.** Say how you like to work, and it becomes a preference. Your project can also have its own skills, each for one job, and its own flows, which put several jobs in an order, like a release.
-
-**You can see all of it in the map.** Open `Map.html` in your browser and click on anything. You can read it, and you see what an AI loads before it works there, about how many tokens that is, and what a change would touch. This is the map of an invented tea shop:
-
-![The map of an invented tea shop: one file is open, with the lesson that counts there and the tokens that an AI needs to work on it](Map-example.png)
-
-## What this folder is
-
-The framework is a folder, and your project lives inside it. Open it with an AI, and it starts itself from `AGENTS.md`: the AI learns the core, then the template, then your project. The files are written in the order that an AI needs them. So an AI that has never seen your project knows how to work in it, just by reading them first.
-
-Each layer is there because of the one under it. Read it from the bottom:
+It has three layers, Core, Template and Project. Each one uses the one before it, and the AI reads them in that order. This is the whole folder:
 
 ```
-PROJECT     what you make, in a shape that the workflows can maintain
-               ^  is maintained by
-TEMPLATE    workflows:   from your first words to finished work
-               ^  are chained from
-            procedures:  explain, plan, build, maintain, optimize
-               ^  are made from
-CORE        primitives:  locations, IDs, pointers, memory, maintenance
+Your-project
+├── AGENTS.md                 every new chat starts here
+├── Map.html                  shows all of this in your browser
+│
+├── Core                      how a project remembers
+│   ├── Structure             IDs, links and memory
+│   └── Maintenance           checking what is linked after a change
+│
+├── Template                  the base procedures, the same for every project
+│   ├── Skills                Explain, Plan, Build, Maintain, Optimize
+│   ├── Flows                 Work with the owner, Look after the project
+│   ├── Default-preferences   how you and the AI work together
+│   ├── Good-work             how you know that something is well made
+│   ├── What-goes-where       what gets written down, and where
+│   ├── Work-together         for several people or chats on one project
+│   └── Tools                 scripts that give IDs, check links and save
+│
+└── Project                   what you make
+    ├── Docs                  Vision, Roadmap, Ideas, Plans, How-it-works, Issues
+    ├── Code                  the app itself
+    ├── Tools                 setup, scripts and tests
+    ├── Memory                Rules, Lessons, History
+    ├── Preferences           what you want different from the defaults
+    ├── Skills, Flows         what only this project has
+    └── Archive               what is done or over
 ```
 
-### Core: the primitives and the structure
+## 1. Core: how a project remembers
 
-Primitives are the few basic things that all the rest is made of. It's like the file system of a computer, but everything also knows what it's connected to.
+The core tries to keep what is known easy to find, and true.
 
-- **Locations:** every folder, file or block inside a file. Each has an ID that stays the same when it moves.
-- **Pointers:** they link a location to others, and to the memory that counts there.
-- **Memory:** what you can't see in the work itself. Rules, lessons, and what happened and why.
-- **Maintenance:** when one thing changes, everything linked to it is checked. Do the pointers still lead to the right thing? And is what they lead to still true?
+**Everything gets an ID.** Every folder and file that you work on gets one, and a block can too, which is one piece inside a file. The ID stays the same, so a thing can move or get a better name, and the links to it still work.
 
-The core does no work by itself. It says what the layers above can do with it: make all the basic procedures from these primitives, and polish them into real workflows. Then a whole project can be maintained.
+**Memory is knowledge about the content, kept separate from it.** The content is the code, docs and tools. Memory is stored as small files in the folder `Memory`, each with its own ID. There are three types:
 
-### Template: that made real
+- **A rule** is what should always be followed.
+- **A lesson** is what a long search taught, made short.
+- **History** is what happened, and why.
 
-- **The procedures** are explain, plan, build, maintain and optimize. In the files they're called skills. Each one works by itself, and ends where another can begin.
-- **The workflows** chain them from beginning to end. In the files they're called flows. One goes from anything you say to finished work. The other looks after the whole project when nothing new is wanted.
-- **The manners** say how the AI behaves with you: how it leads the talk, gives advice, and waits for your yes. Because a human just talks and changes their mind, while the AI has to keep all of this working.
+**Links connect the work to its memory.** Every folder, file or block can begin with a header that lists the IDs that count for it:
 
-### Project: shaped so that all of this can work
+```
+File-012          what this file is
+Others count on:  what they need from it
+Rules:            Rule-003    and its title
+Lessons:          Lesson-008  and its title
+History:          none
+```
 
-The procedures have to know where everything is, and what belongs together. That's why a project is organized like this, and why all of it is maintained:
+Each memory exists once, and any number of files can link to it. Every link can be followed in both directions: from a file to its memory, and from a memory to every file that uses it.
 
-- **Docs** have a fixed structure. What you want, how it works now, what is planned, what is only an idea and what is wrong are kept apart. So nobody takes a plan for something that exists, and the AI knows which doc to correct.
-- **Code** is what you make. It says what others count on, and points to what you have to know there. So the AI knows what to read before a change, and what to check after it.
-- **Tools** run and test the project. They're linked and maintained in the same way as the code.
-- **Memory** has its own folder, and each memory is its own file. The code points to it instead of holding it. So it's loaded where it counts, and nowhere else.
-- **Skills and flows** are here if your project ever needs its own, apart from those of the framework.
-- **Archive** is for docs, plans and memory that did their job or were replaced. The AI moves them here on purpose, so they stop taking context. They aren't deleted, but you can do that.
+**There are two kinds of right, and the framework tries to keep both:**
 
-### Why it can grow, and stay that way
+- **Structure:** every ID exists, and every link leads to what it names. A tool checks this.
+- **Meaning:** docs, plans and rules match the real code and what you want. The AI checks this, and asks you when it can't tell.
 
-The framework encourages code and docs in modules, side by side: something new comes beside the rest. That fits it by nature, because a module is a location, and its pointers say what it's linked to. So an AI can load one module with what is linked to it, and leave the rest closed.
+## 2. Template: the base procedures
 
-Memory is optimized over time too. A long history becomes a short lesson, and a lesson that a test can catch becomes a test. So what an AI has to read for one change is meant to stay small.
+The template is the same for every project. It has skills, and flows that use them. Your project can add its own of both.
 
-You can see it in `Map.html`: click on something, and it shows what an AI reads from the core down to there, and about how many tokens that is.
+### Skills: how to do one kind of work
+
+| Skill | What it changes |
+|---|---|
+| **Explain** | nothing. It finds what is known, and tells you |
+| **Plan** | what you want, until nobody has to guess |
+| **Build** | what exists, one working step at a time |
+| **Maintain** | what isn't right anymore, after something else changed |
+| **Optimize** | how it is made. It gets simpler, and still does the same |
+
+### Flows: skills in a fixed order
+
+| Flow | What it runs |
+|---|---|
+| **Work with the owner** | Plan, your yes, Build and Maintain for each step, then Optimize |
+| **Look after the project** | Maintain, then Optimize, for the whole project |
+
+You don't have to name a skill or a flow. You say what you want, and the AI should pick the right one.
+
+### What else the template does
+
+**It encourages planning before building.** A plan is a document in `Project/Docs` that says what gets built and in which steps, so you can correct it in words before there is any code. It is in `Ideas` until you say yes, and then in `Plans`. The instructions are in `Template/Skills/Plan.md`.
+
+**It encourages modular code that grows horizontally.** Each module has one responsibility, and a new feature is a new module beside the others, so you and the AI can both picture the project and work on one part at a time. The instructions are in `Template/Good-work.md`.
+
+**It sets default preferences.** `Template/Default-preferences.md` configures how you and the AI work together: how it answers, how much it asks, when it needs your yes. `Project/Preferences.md` overrides these defaults, and holds any other preference you have.
+
+**It keeps every saved version.** Each save stores the project in `Project/.saves`, so the AI can bring back a file or folder as it was.
+
+## 3. Project: what you make
+
+**Project structure.** Every project has the same four main folders:
+
+- **Docs** hold the plans, ideas and issues, and describe how the project works.
+- **Code** is the app itself, or whatever the project makes.
+- **Tools** are the technical setup: tests, build scripts, a local server, or a script that packs the app for uploading.
+- **Memory** stores the core-level memories of this project: the rules, lessons and history about its docs, code and tools.
+
+The docs are split once more, by what they tell:
+
+```
+Docs
+├── Vision         what it should always be
+├── Roadmap        what comes now, next and later
+├── Ideas          what might be good
+├── Plans          what you said yes to
+├── How-it-works   how each part works now, and why
+└── Issues         what is wrong, or not known yet
+```
+
+**The folders show the state by themselves.** What is in `Ideas` isn't agreed yet, what is in `Plans` is agreed, what is in `How-it-works` is built, and what is in `Archive` is over.
+
+**What is special about your project stays in the Project folder.** So Core and Template can be replaced with a newer version.
+
+## See it all in the map
+
+`Map.html` shows your project the way the AI reads it. Open it in your browser. Every save updates it.
+
+**File tree.** The left side lists all folders and files in three colored layers, Project, Template and Core, so you see what belongs where. Small numbers mark the rules, lessons and history that are attached. The tree can be searched, show titles, and keep one folder open at a time.
+
+**Content view.** The right side shows the file you open. Above it is everything the AI should read before it works on that file, in order, so you can scroll up and see what it knows.
+
+**Context window.** The bar at the top shows how many tokens all of that takes, split by where it comes from, so you see when the AI has to read too much.
+
+**Dependencies.** "What if this changes?" lists everything that links to the file, so you know what to check after a change.
+
+![The map of a project: on the left the project, the template and the core, in the middle one open file with its rules and lessons, on the right how much an AI reads for it](Map-example.png)
+
+## What it can't do
+
+- **It doesn't work without you.** The framework is semi-automatic: it gives the AI a structure and steps to follow, but it won't organize your docs or keep the code growing in one direction by magic. You don't have to read code, but you do have to watch how things get planned and built, and say when it goes the wrong way.
+- **It can be wrong.** The AI decides what to keep and what is true. It can choose badly, skip a step or forget a link. The tools find a broken link, but not a false sentence. So read what it tells you, and say when something isn't right.
+- **It isn't for something small.** What you finish in one evening goes faster without it, because every new chat reads the framework first. It's meant for what grows over many chats.
+- **It needs a good AI.** I made and tried it only with Claude.
 
 ## Begin
 
-*This is my own project, made for my own work, and I build a real app with it. You're welcome to look around or to try it: `LICENSE` says what you may do. I give no support, and it can change at any time.*
+You need an AI that can change files on your computer, like Claude Code, which needs a paid plan. You also need Python 3, which is free.
 
-1. Download the framework, and open the folder with your AI.
-2. Say what you want to make. Do you already have a project? Give it to your AI, and it brings it into the folder.
-3. Open `Map.html` whenever you want to look around. You can follow everything there, and see what a change would touch.
+1. Click **Code**, then **Download ZIP**, and unpack it.
+2. Open the folder with your AI.
+3. Say what you want to make. If you already have a project, say where it is, and the AI copies it in.
 
-An AI agent can find its way by itself. It begins in `AGENTS.md`. So far it was made and tried with Claude.
+## Before you use it
 
-## Make it yours
+- **It's my own project.** I give no support.
+- **It's free for your own projects, but not for anything commercial.** All rights reserved, see `LICENSE`.
+- **On GitHub, keep your project private,** because the framework is in it.
+- **Passwords and keys go only into a file called `.env`.**
+- **Only open projects from people you trust.** They can run programs on your computer.
+- **Keep versions as you work.** Every save keeps the older one, but only inside the project folder, so it's lost if the folder is lost. Copy the whole folder at each step that matters, and put its version in the name.
+- **For a newer framework,** download it and tell your AI to bring it in. It replaces `Core`, `Template`, `AGENTS.md`, `.gitignore` and `.gitattributes`, and keeps your own lines in `.gitignore`.
 
-It works without any setting. If you want something different, say so, and it's kept as a preference of your project. A project can also have its own skills and flows, like releasing.
+## Have fun building
 
-The framework has its own version, and your project has its own version. For a newer framework, first save. Then replace `Core`, `Template`, `AGENTS.md` and `.gitignore`, and save again. Did you add lines to `.gitignore`? Then keep those. If it says that the version isn't stable, run the tests once more.
-
-You can use git for your project as you're used to. Keep that repository private, because the framework is in it.
-
-Passwords and keys go in a file called `.env`, or with a name before it, like `prod.env`. Those files and all logs stay out of git, out of the saved versions and out of the zip. Did a key get in somewhere else by mistake? Then make a new one.
-
-Only open a project from somebody you trust, because `test` runs commands that are written in it.
-
-## Read more
-
-| | |
-|---|---|
-| The idea | `Core/README.md` |
-| The way of working | `Template/README.md` |
-| Preferences | `Template/Default-preferences.md` |
-| Your project | `Project/README.md` |
-| All of it, to click through | `Map.html` |
-
-## License
-
-All rights reserved. See `LICENSE`.
+The framework helps most when you stay curious about your own project. Take your time with the plans, ask the AI about everything you don't understand, and open the map now and then to see how it grows. I hope it helps you make something you're proud of.

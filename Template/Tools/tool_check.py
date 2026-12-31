@@ -1,4 +1,4 @@
-# Check: the machinery. Does every ID exist, does every pointer lead to the right thing, and is there no password?
+# Check: the structure. Does every ID exist, does every pointer lead to the right thing, and is there no password?
 # It can't tell if something is true. Somebody has to look at the real thing for that.
 import datetime, json, os, re
 from read_project import APPROVED, ABOUT, ASKED, CODE, DOOR, FINE_TO_NAME, HEADER, ID, LOOKED, PURPOSE, REMARK, Project, approval, file_name, is_empty, line_of, page_of, said_yes, steps
@@ -165,5 +165,5 @@ def run(root, words):
     for title, rows in (("TO REPAIR", fix), ("TO LOOK AT", know)):
         if rows:
             print(title + "\n" + "\n".join("  " + r for r in rows) + "\n")
-    print(f"{len(fix)} to repair." if fix else "The machinery is right. If everything is true, only somebody who looks can tell.")
+    print(f"{len(fix)} to repair." if fix else "The structure is right. If everything is true, only somebody who looks can tell.")
     return 1 if fix else 0

@@ -75,8 +75,8 @@ def is_idea(plan):
 
 
 def busy_with(piece):
-    """What somebody is making of it: [(step, what, since when)]. A small issue has no steps, only the line that somebody has it: step 0."""
-    alone = re.search(r"(?m)^\W*Busy since\W*(.+)", piece.text) if piece.kind == "Issue" and not steps(piece) else None
+    """What somebody is making of it: [(step, what, since when)]. A small issue or plan has no steps, only the line that somebody has it: step 0."""
+    alone = re.search(r"(?m)^\W*Busy since\W*(.+)", piece.text) if piece.kind in ("Plan", "Issue") and not steps(piece) else None
     return [(0, "", alone.group(1).strip())] if alone else [(n, what, words) for n, what, state, words in steps(piece) if state == "busy"]
 
 

@@ -28,9 +28,9 @@ Every skill works on what you touched, or on the whole project. Only the reach d
 
 ## One session, or several
 
-One session does everything, unless the owner prefers something else. It can also start others. Then it keeps the plan, talks with the owner and saves, and each of the others takes one step, in files that nobody else changes.
+One session does everything, unless the owner wants helpers or other people to work on it too, once or always. Then `Work-together.md` says how. A helper that only looks or tries is always fine.
 
-There is one real project folder, and one session saves in it. A copy is only for trying, because two copies give the same ID to different things, and no tool joins them again.
+There is one real project folder, and one session saves in it. Two copies that both save give the same ID to different things, and no tool joins them again.
 
 If you only got a zip, ask first if it is the newest. Then your copy is the real project until you give it back. Save in it, and give the owner the new zip. They unpack it beside the old folder, and copy over what is never in a zip: files with keys, like `.env` or `prod.env`, `.git`, `Project/.saves/files` with the older versions, and what people or programs filled in. Until then nobody else saves.
 

@@ -69,6 +69,7 @@ SAY = """
   Here is the map. Ask for it again if you close it.
   You can just talk, and I say what I did with it:
   - Ask anything: I answer, and change nothing
+  - "Help me think about...": we look at it together, and nothing gets built
   - "I have an idea": I note it. "Let's plan it": we work it out. "Do it": I build it
   - "This is wrong": I note it, or repair it
   - "From now on": I remember it, and say for what it counts. "Forget that": I take it away

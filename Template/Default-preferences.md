@@ -14,11 +14,13 @@ Every choice has a good default, so nobody has to choose anything. To change one
 | Telling what is done | what is new, where to see it, what you chose, what waits for you and why | anything, but always say what wasn't tested |
 | What changed in the project, piece by piece | under that, each time you changed something, as `Skills/Explain.md` says | only when the owner asks |
 | Something new | plan it first | try it first, and plan what stays |
-| Who works | one session does everything | one talks and directs, others build |
+| Who works | one session does everything | one directs, and helpers build, one after the other or at the same time: `Work-together.md` |
+| Other people | only the owner | others work on it too, each with their own AI: `Work-together.md` |
+| Git | free, nothing needs it | a commit after each save, on your own computer, or also private on GitHub |
 | Docs | one for each part | one for each concept, or both |
 | Looking after the project | when the owner asks, and after a big plan | more often |
 | How long tests may take | 30 minutes | 1 to 120 minutes |
 
-What isn't in this table is free, like saving in a private git as well.
+What isn't in this table is free.
 
 **What can't change** is what a skill begins with and what it leaves behind, because everything else counts on that. There is a plan before there is work, only the owner says yes, and what is linked was checked.

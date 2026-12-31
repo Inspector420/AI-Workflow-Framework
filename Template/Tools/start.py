@@ -11,7 +11,7 @@ follow                         everything linked to what you changed. With an ID
 right <ID> "<what you saw>"    you checked it, and it is still right
 end <ID> "<why>"               it is built, solved or over, and leaves the lists
 test                           run all tests, and remember the result
-save                           check the machinery, and keep the whole project as a new version
+save                           check the structure, and keep the whole project as a new version
 back <version> <file>          bring a file back as it was. Without a file, it shows the versions
 
 Also: check (what save checks, without saving), weight (where you have to read the most), map (makes Map.html again),

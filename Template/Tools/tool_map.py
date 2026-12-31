@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = ("Explain", "Plan", "Build", "Maintain", "Optimize")
 FRAME = (("", ("README.md", "AGENTS.md")), ("Core", ("README.md", "Structure.md", "Maintenance.md", "Goals.md")))
 KNOWN = ("Docs/How-it-works", "Docs/Plans", "Docs/Ideas", "Docs/Issues", "Memory/Rules", "Memory/Lessons", "Memory/History")
-ORDER = ("README.md", "Work-with-the-owner.md", "Look-after-the-project.md", "Default-preferences.md", "Good-work.md", "What-goes-where.md")      # what is dark in the list stands together, like in a project
+ORDER = ("README.md", "Work-with-the-owner.md", "Look-after-the-project.md", "Default-preferences.md", "Good-work.md", "What-goes-where.md", "Work-together.md")      # what is dark in the list stands together, like in a project
 
 
 def linked(path, text, names):

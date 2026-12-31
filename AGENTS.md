@@ -25,7 +25,7 @@ For example: `python3 Template/Tools/start.py now`.
 | `right <ID> "<what you saw>"` | you checked it, and it is still right |
 | `end <ID> "<why>"` | it is built, solved or over, and leaves the lists |
 | `test` | run all tests, and remember the result |
-| `save` | check the machinery, and keep the whole project as a new version in `Project/.saves`. It also makes the roadmap and `Map.html` |
+| `save` | check the structure, and keep the whole project as a new version in `Project/.saves`. It also makes the roadmap and `Map.html` |
 | `back <version> <files>` | bring files or folders back as they were. Without a file, it shows the versions |
 
 They do what takes no thinking. Judging is yours. Without Python you can still work, because every ID and every pointer is a line that you can read. Tell the owner that Python 3 is missing.

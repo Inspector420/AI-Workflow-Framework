@@ -169,7 +169,7 @@ def run(root, words):
                 continue
             groups["PLANNED OR WRONG HERE" if any(t.id in mine for t in to) else "PLANNED OR WRONG IN IT" if any(project.holds(piece, t) for t in to) else "PLANNED OR WRONG AROUND IT"].append(p)
         for title, all_ in groups.items():
-            all_.sort(key=lambda p: ("Plan", "Issue", "Idea").index(p.kind))
+            all_.sort(key=lambda p: 2 if is_idea(p) else ("Plan", "Issue", "Idea").index(p.kind))      # an idea hides no issue
             most = len(all_) if whole_texts else 12
             if all_:
                 print(f"\n{title}\n" + "\n".join(f"  {p.id}  {p.title}" + ("   (an idea, not agreed yet)" if is_idea(p) else f"   ({approval(p)})" if p.kind == "Plan" and approval(p) else "") for p in all_[:most]) + (f"\n  and {len(all_) - most} more. To see all of them, put \"full\" behind it" if len(all_) > most else ""))

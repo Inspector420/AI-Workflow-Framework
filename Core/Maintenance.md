@@ -14,9 +14,9 @@ Not everything is linked. So search for the old name too, and add the pointer th
 
 ## Two checks
 
-**The machinery is right** when every ID exists and every pointer leads to the right thing. A tool sees that.
+**The structure is right** when every ID exists and every pointer leads to the right thing. A tool sees that.
 
-**The content is right** when it says how things really are. Somebody has to judge that, by looking at the real thing: the memory, the doc, the code, the app in use.
+**The meaning is right** when it says how things really are. Somebody has to judge that, by looking at the real thing: the memory, the doc, the code, the app in use.
 
 ## Which one is wrong
 
@@ -32,7 +32,7 @@ Can't you tell? Change neither, and ask the owner. A test says what was wanted w
 
 **Record** what you know, at its location, for whoever comes next. **Save** the whole project as it is, so that you can go back.
 
-A project is **stable** when it works, its machinery is right, and you can see what nobody checked yet. Every step ends there.
+A project is **stable** when it works, its structure is right, and you can see what nobody checked yet. Every step ends there.
 
 ## When you are done
 
