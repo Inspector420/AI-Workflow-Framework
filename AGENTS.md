@@ -10,7 +10,7 @@ The memory of this project is in the project itself. Everything you open points 
 
 Then run `now`. It shows what is half done, what waits for the owner, and what comes next.
 
-**Your first answer to the owner** says in one sentence where the project is on its way, and what waits for them and why. Then send them `Map.html` itself, so they can open it with a click, with the lines that `now` prints for them. Only if you can't send files, say where it is. Only the first answer has this, and only when you talk with the owner yourself.
+**Your first answer to the owner** says in one sentence where the project is on its way, and what waits for them and why. Then send them `Map.html` itself, so they can open it with a click, with the lines that `now` prints for them. Only if you can't send files, say where it is. Only the first answer has all this, and only when you talk with the owner yourself. After a save, send the map again, because in a chat it is a copy that gets old. In their browser it updates itself.
 
 ## The commands
 

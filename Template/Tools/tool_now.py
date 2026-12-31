@@ -66,7 +66,10 @@ def started(project):
 
 
 SAY = """
-  Here is the map. Ask for it again if you close it.
+  Here is the map. In this chat it is a copy, so I send a new one after each step that I save.
+  Or open Map.html from your project folder in your browser, and leave it open: there it updates itself.
+  - "I use the browser": I stop sending the map here, also in new chats
+  - "Send the map here again": I start again
   You can just talk, and I say what I did with it:
   - Ask anything: I answer, and change nothing
   - "Help me think about...": we look at it together, and nothing gets built
@@ -85,7 +88,7 @@ def map_for_owner(root, project):
             make(root)
         except OSError:
             note = " (It could not be made again, so it can be older than the project.)"
-    print(f"\nThe map: {path}{note}\nSend the file itself to the owner in your first answer, and only there, with these lines. Only if you can't send files, say where it is. Do the preferences of the project say that they want the map only when they ask? Then leave both out, and give them once to somebody new.\n{SAY}")
+    print(f"\nThe map: {path}{note}\nSend the file itself to the owner in your first answer, with these lines. After a save, send only the file again. You can't send files? Then say where it is, and leave out what is about sending. Do they say that they use the browser? Then it is a preference of the project: `| The map | only in the browser |`. From then on send no map, not even in the first answer. Do they want it in the chat again? Then take that line away, and send it. Do the preferences of the project say that they want the map only when they ask? Then leave both out, and give them once to somebody new.\n{SAY}")
 
 
 def run(root, words):

@@ -773,6 +773,7 @@ def save(root):
     look = shorter([r for r in problems(project)[1] if about(r) in ids or not about(r) and not r.startswith("In ")])
     if look:
         print("\nTo look at:\n" + "\n".join("  " + r for r in look[:6]) + (f"\n  and {len(look) - 6} more. See: check" if len(look) > 6 else ""))
+    print("\nThe map is new. Did you send it in this chat? What the owner has there is an old copy, so send Map.html again, once, at the end of your answer. In their browser it updates itself. Do they want it only there, or only when they ask? Then send nothing.")
     return 1 if wrong else 0
 
 

@@ -297,4 +297,8 @@ if(e.key=="/"&&b!=s){s.focus();return e.preventDefault()}if(e.key=="Escape"&&num
 if(b==s){if(e.key=="ArrowDown"){const l=L();l[0]&&l[0].focus();e.preventDefault()}else if(e.key=="Enter"&&word){const l=L();l[0]&&l[0].click()}return}
 if(!b||!b.classList.contains("f"))return;const l=L(),n=l.indexOf(b),k=b.dataset.k;
 if(e.key=="ArrowDown")l[n+1]&&l[n+1].focus();else if(e.key=="ArrowUp")(l[n-1]||s).focus();else if((e.key=="ArrowRight"||e.key=="ArrowLeft")&&X[k]){if(open_.has(X[k].id)!=(e.key=="ArrowRight")&&X[k].in.length){fold(k);const f=L().find(x=>x.dataset.k==k);f&&f.focus()}}else return;e.preventDefault()});
-let go=HOME;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&(N[h]||h==FIRST))go=h}catch(e){}show(go);</script></body></html>
+let go=HOME;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&(N[h]||h==FIRST))go=h}catch(e){}show(go);
+// an open map loads itself again after a save, and stays where you were. Search and marked words are left alone. A copy without its project never finds a newer one
+const MADE="/*MADE*/",BACK="map-back:"+location.pathname;try{const b=JSON.parse(sessionStorage.getItem(BACK)||"null");sessionStorage.removeItem(BACK);if(b&&(N[b.k]||b.k==FIRST||b.k==HOME)){nums=b.n;ask=N[b.a]?b.a:"";open_=new Set(b.o);show(b.k,{stay:true});$("main").scrollTop=b.y;$("#list").scrollTop=b.l}}catch(e){}
+function look(){if(document.hidden||word||String(getSelection()))return;const s=document.createElement("script");s.src="Project/.saves/map.js?"+Date.now();s.onerror=()=>s.remove();s.onload=()=>{s.remove();if(window.mapNow&&mapNow!=MADE){try{sessionStorage.setItem(BACK,JSON.stringify({k:cur,o:[...open_],n:nums,a:ask,y:$("main").scrollTop,l:$("#list").scrollTop}))}catch(e){}location.reload()}};document.head.append(s)}
+setInterval(look,4000);document.addEventListener("visibilitychange",look);</script></body></html>

@@ -6,7 +6,7 @@ Every choice has a good default, so nobody has to choose anything. To change one
 |---|---|---|
 | How to answer | the verdict first, short, in simple words | anything |
 | How wide to answer | as wide as the owner talks: about the whole, or about one piece | anything |
-| The map, and what you can say | in the first answer of every session | only when you ask |
+| The map, and what you can say | both in the first answer of every session, and the map again after each step that is saved | only in the browser, where it updates itself, or only when you ask |
 | Showing that you understood | say it back with one small example | another way, but always show it |
 | Questions | one at a time, always with your advice | more, or fewer |
 | Something that is easy to change later | decide it, and mention it | always ask |

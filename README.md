@@ -121,7 +121,7 @@ Docs
 
 ## See it all in the map
 
-`Map.html` shows your project the way the AI reads it. Open it in your browser. Every save updates it.
+`Map.html` shows your project the way the AI reads it. Open it from your project folder in your browser and leave it open: it updates itself after every save. In an AI chat it's a copy, so the AI sends a new one after each step.
 
 **File tree.** The left side lists all folders and files in three colored layers, Project, Template and Core, so you see what belongs where. Small numbers mark the rules, lessons and history that are attached. The tree can be searched, show titles, and keep one folder open at a time.
 

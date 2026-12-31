@@ -1,6 +1,6 @@
 # Map: makes Map.html, one file to look at everything in a browser. Everything that is linked can be followed there.
 # "save" makes it again, so it is as new as the last version.
-import html, json, os, re
+import hashlib, html, json, os, re
 from read_project import ASKED, LOOKED, CONTENTS, ROADMAP, Project
 from tool_weight import FIRST, counts, tokens
 
@@ -128,9 +128,13 @@ def make(root):
     with open(os.path.join(HERE, "map-page.html"), encoding="utf-8") as f:
         page = f.read()
     page = page.replace("TITLE", html.escape(all_["name"]), 1).replace("/*DATA*/null", json.dumps(all_, ensure_ascii=False).replace("<", "\\u003c"))
-    path = os.path.join(root, "..", "Map.html")
+    made = hashlib.sha256(page.encode("utf-8")).hexdigest()[:12]
+    path, saves = os.path.join(root, "..", "Map.html"), os.path.join(root, ".saves")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(page)
+        f.write(page.replace("/*MADE*/", made, 1))
+    if os.path.isdir(saves):      # an open map looks here if there is a newer one. It comes last, so the new map is there already
+        with open(os.path.join(saves, "map.js"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f'window.mapNow = "{made}"\n')
     return os.path.realpath(path)
 
 
