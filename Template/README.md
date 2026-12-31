@@ -10,7 +10,7 @@ A project holds what the owner wants, what there is, and what is known about it.
 | **Plan** | changes what is wanted, until nobody has to guess |
 | **Build** | changes what there is, one working step at a time |
 | **Maintain** | changes what isn't right anymore, after something else changed |
-| **Optimize** | changes how it is made: the work and its memory get simpler together, and it still does the same |
+| **Optimize** | changes how much there is to read: the memory and the work get simpler together, and everything still does the same |
 
 Each one works by itself. Open it when you begin with it. Your role is the skill that you use now, and one session can have them all.
 

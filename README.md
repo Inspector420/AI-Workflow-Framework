@@ -73,7 +73,7 @@ The template is the same for every project. It has skills, and flows that use th
 | **Plan** | what you want, until nobody has to guess |
 | **Build** | what exists, one working step at a time |
 | **Maintain** | what isn't right anymore, after something else changed |
-| **Optimize** | how it is made. It gets simpler, and still does the same |
+| **Optimize** | how much there is to read. The memory and the work get simpler together, and everything still does the same |
 
 ### Flows: skills in a fixed order
 
