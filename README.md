@@ -1,8 +1,10 @@
 # Workflow Framework: a project that remembers when working with AI
 
-This framework tries to solve one problem: a new AI chat doesn't know what was done before, or why. So your project lives in a folder that keeps this knowledge separate from the work, but linked to it. That way code, docs and tools stay clean, and only show what is useful about them now. The AI gets clear steps to plan, build and maintain all of it, and every chat reads it and adds to it. You just talk, and you don't need to program.
+This framework tries to solve one problem: a new AI chat doesn't know what was done before, or why.
 
-It has three layers, Core, Template and Project. Each one uses the one before it, and the AI reads them in that order. This is the whole folder:
+The solution is a folder that your project lives in. It keeps this knowledge separate from the work, but linked to it, so code, docs and tools stay clean and only show what is useful about them now. The AI gets clear steps to plan, build and maintain all of it, and every chat reads it and adds to it. You just talk, and you don't need to program.
+
+The folder has three layers, Core, Template and Project. Each one uses the one before it, and the AI reads them in that order. This is the whole folder:
 
 ```
 Your-project
